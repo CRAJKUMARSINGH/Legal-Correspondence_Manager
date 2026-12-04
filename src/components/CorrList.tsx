@@ -153,8 +153,8 @@ export default function CorrList({ items, cases, lang, apiKey, onAdd, onUpdate, 
                     <button onClick={() => setViewItem(item)} className="action-btn"><Eye className="w-4 h-4" /></button>
                     <button onClick={() => setEditItem(item)} className="action-btn"><Edit2 className="w-4 h-4" /></button>
                     <button onClick={() => setReplyItem(item)} className="action-btn text-green-600" title="Quick Reply"><Reply className="w-4 h-4" /></button>
-                    <button onClick={() => { setDraftItem(item); setDraftType('reminder') }} className="action-btn text-amber-600"><Bell className="w-4 h-4" /></button>
-                    <button onClick={() => { setDraftItem(item); setDraftType('payment_demand') }} className="action-btn text-red-600"><IndianRupee className="w-4 h-4" /></button>
+                    <button onClick={() => { setDraftItem(item); setDraftType('reminder') }} className="action-btn text-amber-600" title={t('draftReminder', lang)}><Bell className="w-4 h-4" /></button>
+                    <button onClick={() => { setDraftItem(item); setDraftType('payment_demand') }} className="action-btn text-red-600" title={t('draftPaymentDemand', lang)}><IndianRupee className="w-4 h-4" /></button>
                     <button onClick={() => { setDraftItem(item); setDraftType('escalation') }} className="action-btn text-purple-600" title={t('escalate', lang)}><ArrowUpCircle className="w-4 h-4" /></button>
                     <button onClick={() => { setDraftItem(item); setDraftType('improve') }} className="action-btn text-blue-600" title={t('improveLetter', lang)}><Sparkles className="w-4 h-4" /></button>
                     <button onClick={() => { setDraftItem(item); setDraftType('fresh_notice') }} className="action-btn text-legal-700" title={t('newLetter', lang)}><Wand2 className="w-4 h-4" /></button>
@@ -178,21 +178,23 @@ export default function CorrList({ items, cases, lang, apiKey, onAdd, onUpdate, 
           apiKey={apiKey}
           onClose={() => setDraftItem(null)}
           onNotify={onNotify}
-          onUseDraft={text => {
+          onUseDraft={(text, language) => {
             if (!draftItem) return
             if (draftType === 'improve') {
-              onUpdate(draftItem.id, { body: text })
+              onUpdate(draftItem.id, language === 'hi' ? { body_hi: text } : { body: text })
             } else {
               // Create a brand new letter based on the draft
               onAdd({
                 caseId: draftItem.caseId,
                 subject: (draftType === 'escalation' ? 'ESCALATION: ' : '') + draftItem.subject,
-                type: (draftType === 'fresh_notice' ? 'notice' : draftType) as any,
+                type: draftType === 'fresh_notice' ? 'notice' : draftType,
                 status: 'draft',
                 date: new Date().toISOString().split('T')[0] as string,
                 from: draftItem.from,
                 to: draftItem.to,
-                body: text,
+                language,
+                body: language === 'en' ? text : '',
+                body_hi: language === 'hi' ? text : undefined,
                 parentId: draftItem.id,
               })
             }

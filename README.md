@@ -17,6 +17,7 @@ npm install
 npm run dev       # http://localhost:5173
 npm run build     # production build
 npm run preview   # preview production build
+npm run smoke     # build and check the production app over HTTP
 ```
 
 ## Features

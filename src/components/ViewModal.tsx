@@ -12,6 +12,10 @@ interface Props {
   onClose: () => void
 }
 
+function escapeHtml(value: string) {
+  return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+}
+
 export default function ViewModal({ item, caseInfo, parentItem, lang, onClose }: Props) {
   const [copied, setCopied] = useState(false)
   const [viewLang, setViewLang] = useState<Lang>(item.language ?? lang)
@@ -28,15 +32,15 @@ export default function ViewModal({ item, caseInfo, parentItem, lang, onClose }:
   }
 
   const handlePrint = () => {
-    const refLine = item.referenceNumber ? `<p style="font-size:12px;color:#666">Ref. No.: ${item.referenceNumber}</p>` : ''
-    const caseRef = caseInfo ? `<p style="font-size:11px;color:#888">${caseInfo.title}${caseInfo.contractNo ? ` | ${caseInfo.contractNo}` : ''}</p>` : ''
+    const refLine = item.referenceNumber ? `<p style="font-size:12px;color:#666">Ref. No.: ${escapeHtml(item.referenceNumber)}</p>` : ''
+    const caseRef = caseInfo ? `<p style="font-size:11px;color:#888">${escapeHtml(caseInfo.title)}${caseInfo.contractNo ? ` | ${escapeHtml(caseInfo.contractNo)}` : ''}</p>` : ''
     const win = window.open('', '_blank')
     if (!win) return
     win.document.write(`
       <!DOCTYPE html><html><head>
       <meta charset="UTF-8">
-      <title>${subject}</title>
-      <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari&family=Times+New+Roman&display=swap" rel="stylesheet">
+      <title>${escapeHtml(subject)}</title>
+      <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari&display=swap" rel="stylesheet">
       <style>
         body { font-family: 'Times New Roman', serif; max-width: 700px; margin: 40px auto; padding: 20px; color: #111; line-height: 1.7; }
         .header { border-bottom: 2px solid #1e3570; padding-bottom: 12px; margin-bottom: 20px; }
@@ -51,13 +55,13 @@ export default function ViewModal({ item, caseInfo, parentItem, lang, onClose }:
         ${caseRef}
         ${refLine}
         <p class="meta"><strong>Date:</strong> ${format(new Date(item.date), 'dd MMMM yyyy')}</p>
-        <p class="meta"><strong>From:</strong> ${item.from}</p>
-        <p class="meta"><strong>To:</strong> ${item.to}</p>
-        ${item.cc?.length ? `<p class="meta"><strong>CC:</strong> ${item.cc.join(', ')}</p>` : ''}
+        <p class="meta"><strong>From:</strong> ${escapeHtml(item.from)}</p>
+        <p class="meta"><strong>To:</strong> ${escapeHtml(item.to)}</p>
+        ${item.cc?.length ? `<p class="meta"><strong>CC:</strong> ${escapeHtml(item.cc.join(', '))}</p>` : ''}
         ${item.amount ? `<p class="meta" style="color:red"><strong>Amount:</strong> ₹${item.amount.toLocaleString('en-IN')}</p>` : ''}
       </div>
-      <h2>${subject}</h2>
-      <pre class="${viewLang === 'hi' ? 'devanagari' : ''}">${body}</pre>
+      <h2>${escapeHtml(subject)}</h2>
+      <pre class="${viewLang === 'hi' ? 'devanagari' : ''}">${escapeHtml(body)}</pre>
       </body></html>
     `)
     win.document.close()

@@ -10,7 +10,7 @@ interface Props {
   lang: Lang
   onSync: () => void
   syncing: boolean
-  onTabChange: (tab: string) => void
+  onTabChange: (tab: 'cases' | 'correspondence') => void
 }
 
 const statusColors: Record<string, string> = {
@@ -90,10 +90,10 @@ export default function Dashboard({ cases, items, lang, onSync, syncing, onTabCh
           <h3 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-3">Quick Actions</h3>
           <div className="space-y-2">
             <button onClick={() => onTabChange('cases')} className="w-full flex items-center gap-2 px-3 py-2 bg-legal-50 text-legal-700 rounded-lg hover:bg-legal-100 text-xs font-semibold transition-colors">
-              <RefreshCw className="w-3.5 h-3.5" /> {t('newCase', lang)}
+              <RefreshCw className="w-3.5 h-3.5" /> {t('cases', lang)}
             </button>
             <button onClick={() => onTabChange('correspondence')} className="w-full flex items-center gap-2 px-3 py-2 bg-blue-50 text-blue-700 rounded-lg hover:bg-blue-100 text-xs font-semibold transition-colors">
-              <FileText className="w-3.5 h-3.5" /> {t('newLetter', lang)}
+              <FileText className="w-3.5 h-3.5" /> {t('correspondence', lang)}
             </button>
           </div>
         </div>

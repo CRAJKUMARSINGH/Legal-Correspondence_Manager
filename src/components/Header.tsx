@@ -1,21 +1,20 @@
 import { Scale, Settings, Globe, RefreshCw, CheckCircle2, AlertCircle } from 'lucide-react'
 import type { Lang } from '../types'
 import { t } from '../i18n'
+import { APP_TABS, type AppTab } from '../navigation'
 
 interface Props {
   lang: Lang
   onToggleLang: () => void
   onOpenSettings: () => void
-  activeTab: string
-  onTabChange: (tab: string) => void
+  activeTab: AppTab
   onSync: () => void
   syncing: boolean
   lastSync: string | null
   syncError: string | null
 }
 
-export default function Header({ lang, onToggleLang, onOpenSettings, activeTab, onTabChange, onSync, syncing, lastSync, syncError }: Props) {
-  const tabs = ['dashboard', 'cases', 'correspondence', 'timeline']
+export default function Header({ lang, onToggleLang, onOpenSettings, activeTab, onSync, syncing, lastSync, syncError }: Props) {
 
   const syncTitle = syncError
     ? `Sync error: ${syncError}`
@@ -66,11 +65,12 @@ export default function Header({ lang, onToggleLang, onOpenSettings, activeTab, 
           </button>
         </div>
       </div>
-      <nav className="max-w-7xl mx-auto px-4 flex gap-1 pb-0">
-        {tabs.map(tab => (
-          <button
+      <nav className="max-w-7xl mx-auto px-4 flex gap-1 overflow-x-auto">
+        {APP_TABS.map(tab => (
+          <a
             key={tab}
-            onClick={() => onTabChange(tab)}
+            href={`#${tab}`}
+            aria-current={activeTab === tab ? 'page' : undefined}
             className={`px-4 py-2 text-sm font-medium rounded-t-md transition-colors capitalize ${
               activeTab === tab
                 ? 'bg-white text-legal-800'
@@ -78,7 +78,7 @@ export default function Header({ lang, onToggleLang, onOpenSettings, activeTab, 
             }`}
           >
             {t(tab, lang)}
-          </button>
+          </a>
         ))}
       </nav>
     </header>

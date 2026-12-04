@@ -160,13 +160,13 @@ git push -u origin feature/despatch-register
 
 ## Netlify Deployment
 
-Netlify is connected to the `main` branch and auto-deploys on every push.
+Configure the Netlify project to deploy the `main` branch on push.
 
 Build settings (defined in `netlify.toml`):
 - **Build command:** `npm run build`
 - **Publish directory:** `dist`
 
-No manual deploy step is needed — just push to `main`.
+After the project is connected, confirm that Netlify published the commit and open the production URL shown in the project. See the [Netlify link audit](NETLIFY_LINK_AUDIT.md) for the checked paths and current blockers.
 
 ---
 

@@ -23,7 +23,7 @@
  *
  *   // Python script wrote to public/docs/ — URL resolved automatically:
  *   notify({ filename: 'SNA_SPARSH_SSO_Mapping_DN2_Udaipur.html',
- *             staticPath: '/docs/SNA_SPARSH_SSO_Mapping_DN2_Udaipur.html' })
+ *             staticPath: '/docs/SNA_SPARSH_SSO_Mapping_DN2_Udaipur.pdf' })
  */
 
 import { useState, useCallback } from 'react'

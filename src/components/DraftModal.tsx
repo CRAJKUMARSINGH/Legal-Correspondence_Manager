@@ -1,8 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { X, Wand2, Copy, Check, RefreshCw, Printer, ChevronDown, ChevronUp, FileDown } from 'lucide-react'
 import type { Correspondence, Case, Lang, DraftRequest } from '../types'
 import { t } from '../i18n'
-import { generateDraft } from '../lib/aiDraft'
+import { generateDraft, paymentDetails, type DraftResult } from '../lib/aiDraft'
 import type { NotifyOptions } from '../hooks/useOutputNotification'
 
 interface Props {
@@ -13,7 +13,7 @@ interface Props {
   lang: Lang
   apiKey: string
   onClose: () => void
-  onUseDraft: (text: string) => void
+  onUseDraft: (text: string, language: Lang) => void
   onNotify?: (opts: NotifyOptions) => void
 }
 
@@ -29,10 +29,9 @@ export default function DraftModal({ type, correspondence, letterChain, caseInfo
   const [draftLang, setDraftLang] = useState<Lang>(lang)
   const [context, setContext] = useState('')
   const [amount, setAmount] = useState(correspondence?.amount?.toString() ?? '')
-  const [interestRate, setInterestRate] = useState(correspondence?.interestRate?.toString() ?? '18')
+  const [interestRate, setInterestRate] = useState(correspondence?.interestRate?.toString() ?? '')
   const [daysOverdue, setDaysOverdue] = useState(correspondence?.daysOverdue?.toString() ?? '')
   const [escalateTo, setEscalateTo] = useState('Chief Engineer')
-  const [negligentOfficer, setNegligentOfficer] = useState<string>(caseInfo?.opposingParties?.[0]?.name ?? '')
   const [negligence, setNegligence] = useState('')
   const [draft, setDraft] = useState('')
   const [loading, setLoading] = useState(false)
@@ -40,46 +39,73 @@ export default function DraftModal({ type, correspondence, letterChain, caseInfo
   const [copied, setCopied] = useState(false)
   const [showChain, setShowChain] = useState(false)
 
-  const updateNegligence = (officerName: string) => {
-    setNegligentOfficer(officerName)
-    const p = caseInfo?.opposingParties?.find(o => o.name === officerName)
-    if (p) {
-      setNegligence(`${p.name} (${p.designation}, ${p.department}) has intentionally failed to process running bills, respond to correspondence, and take any action despite multiple written reminders. This constitutes willful neglect and dereliction of duty.`)
-    }
-  }
+  const [excludedIds, setExcludedIds] = useState<string[]>([])
+  const [review, setReview] = useState<DraftResult>()
+  const [usedSources, setUsedSources] = useState<Correspondence[]>([])
+  const [resultLang, setResultLang] = useState<Lang>(lang)
+  const [revision, setRevision] = useState('')
+  const request = useRef<AbortController>()
+  const sources = letterChain?.length ? letterChain : correspondence ? [correspondence] : []
+  const selectedSources = sources.filter(source => !excludedIds.includes(source.id))
+  const payment = paymentDetails(
+    amount ? Number(amount) : undefined,
+    interestRate ? Number(interestRate) : undefined,
+    daysOverdue ? Number(daysOverdue) : undefined,
+  )
+  const labelFor = (english: string, hindi: string) => lang === 'hi' ? hindi : english
 
-  // Initial auto-fill
-  useState(() => {
-    if (type === 'escalation' && !negligence && negligentOfficer) {
-      updateNegligence(negligentOfficer)
-    }
-  })
+  useEffect(() => () => request.current?.abort(), [])
 
-  const handleGenerate = async () => {
-    if (!apiKey) { setError('Please set your API key in Settings first.'); return }
+  const handleGenerate = async (revise = false) => {
+    if (request.current) return
+    if (!apiKey.trim()) {
+      setError(labelFor('Set your OpenAI API key in Settings first.', 'पहले सेटिंग्स में अपनी OpenAI API कुंजी दर्ज करें।'))
+      return
+    }
+    const controller = new AbortController()
+    request.current = controller
     setLoading(true)
     setError('')
     try {
+      const paymentTask = type === 'payment_demand' || type === 'reminder'
       const req: DraftRequest = {
         type,
         originalCorrespondence: correspondence,
-        letterChain: letterChain?.length ? letterChain : undefined,
+        letterChain: selectedSources,
         caseInfo,
         lang: draftLang,
-        additionalContext: context || undefined,
-        amount: amount ? parseFloat(amount) : undefined,
-        interestRate: interestRate ? parseFloat(interestRate) : undefined,
-        daysOverdue: daysOverdue ? parseInt(daysOverdue) : undefined,
+        additionalContext: context.trim() || undefined,
+        amount: paymentTask && amount ? Number(amount) : undefined,
+        interestRate: paymentTask && interestRate ? Number(interestRate) : undefined,
+        daysOverdue: paymentTask && daysOverdue ? Number(daysOverdue) : undefined,
         escalateTo: type === 'escalation' ? escalateTo : undefined,
-        negligenceDetails: type === 'escalation' ? negligence : undefined,
+        negligenceDetails: type === 'escalation' ? negligence.trim() || undefined : undefined,
       }
-      const result = await generateDraft(req, apiKey)
-      setDraft(result)
+      const result = await generateDraft(req, apiKey.trim(), {
+        signal: controller.signal,
+        previousDraft: revise ? draft : undefined,
+        revision: revise ? revision.trim() : undefined,
+      })
+      if (controller.signal.aborted) return
+      setDraft(result.draft)
+      setReview(result)
+      setUsedSources(selectedSources.filter((_, index) => result.sourceIds.includes(`S${index + 1}`)))
+      setResultLang(draftLang)
+      setRevision('')
     } catch (e) {
-      setError((e as Error).message)
+      if (!controller.signal.aborted) setError((e as Error).message)
     } finally {
-      setLoading(false)
+      if (request.current === controller) {
+        request.current = undefined
+        if (!controller.signal.aborted) setLoading(false)
+      }
     }
+  }
+
+  const cancelRequest = () => {
+    request.current?.abort()
+    request.current = undefined
+    setLoading(false)
   }
 
   const handleCopy = () => {
@@ -216,7 +242,7 @@ export default function DraftModal({ type, correspondence, letterChain, caseInfo
   const handlePrint = () => {
     const win = window.open('', '_blank')
     if (!win) return
-    win.document.write(buildPrintHtml(draft, draftLang === 'hi'))
+    win.document.write(buildPrintHtml(draft, resultLang === 'hi'))
     win.document.close()
     const filename = `${(caseInfo?.title ?? 'legal-letter').slice(0, 60)}.pdf (Print)`
     setTimeout(() => {
@@ -227,7 +253,7 @@ export default function DraftModal({ type, correspondence, letterChain, caseInfo
 
   // Export as .doc (Word-compatible HTML blob) — monorepo pattern
   const handleExportWord = () => {
-    const html = buildPrintHtml(draft, draftLang === 'hi')
+    const html = buildPrintHtml(draft, resultLang === 'hi')
     const safeTitle = (caseInfo?.title ?? 'legal-letter')
       .replace(/[^a-zA-Z0-9\u0900-\u097F _-]/g, '')
       .trim()
@@ -251,15 +277,15 @@ export default function DraftModal({ type, correspondence, letterChain, caseInfo
 
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-3xl max-h-[92vh] flex flex-col">
+      <div role="dialog" aria-modal="true" aria-labelledby="draft-title" className="bg-white rounded-2xl shadow-2xl w-full max-w-3xl max-h-[92vh] flex flex-col">
         {/* Header */}
         <div className="flex items-center justify-between p-4 border-b">
           <div className="flex items-center gap-2">
             <Wand2 className="w-5 h-5 text-legal-700" />
-            <h2 className="font-semibold text-gray-800">{label}</h2>
+            <h2 id="draft-title" className="font-semibold text-gray-800">{label}</h2>
             {caseInfo && <span className="text-xs text-gray-400 hidden sm:block">— {caseInfo.title}</span>}
           </div>
-          <button onClick={onClose} className="p-1 hover:bg-gray-100 rounded-lg"><X className="w-5 h-5" /></button>
+          <button aria-label={t('close', lang)} onClick={onClose} className="p-1 hover:bg-gray-100 rounded-lg"><X className="w-5 h-5" /></button>
         </div>
 
         <div className="flex-1 overflow-y-auto p-4 space-y-4">
@@ -274,22 +300,30 @@ export default function DraftModal({ type, correspondence, letterChain, caseInfo
             ))}
           </div>
 
-          {/* Letter chain context */}
-          {letterChain && letterChain.length > 0 && (
+          <p className="text-xs text-gray-600">
+            {labelFor(
+              'Generating sends case details, selected letter excerpts, and your instructions to OpenAI. Improve Letter also sends the full original. Revision sends the current draft.',
+              'ड्राफ्ट बनाने पर मामले की जानकारी, चुने हुए पत्रों के अंश और आपके निर्देश OpenAI को भेजे जाते हैं। सुधार के लिए पूरा मूल पत्र और संशोधन के लिए मौजूदा ड्राफ्ट भेजा जाता है।',
+            )}
+          </p>
+          {sources.length > 0 && (
             <div className="border border-blue-100 rounded-lg overflow-hidden">
-              <button onClick={() => setShowChain(!showChain)}
+              <button onClick={() => setShowChain(!showChain)} aria-expanded={showChain}
                 className="w-full flex items-center justify-between px-3 py-2 bg-blue-50 text-xs font-medium text-blue-700 hover:bg-blue-100">
-                <span>📎 {letterChain.length} letter{letterChain.length > 1 ? 's' : ''} in thread (used as AI context)</span>
+                <span>{labelFor('Source letters', 'स्रोत पत्र')} ({selectedSources.length}/{sources.length})</span>
                 {showChain ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
               </button>
               {showChain && (
-                <div className="p-2 space-y-1 max-h-32 overflow-y-auto">
-                  {letterChain.map((l, i) => (
-                    <div key={l.id} className="text-xs text-gray-600 flex gap-2">
-                      <span className="text-gray-400">[{i + 1}]</span>
-                      <span>{l.date} — {l.subject}</span>
-                      {l.referenceNumber && <span className="text-legal-700 font-mono">#{l.referenceNumber}</span>}
-                    </div>
+                <div className="p-2 space-y-2 max-h-48 overflow-y-auto">
+                  {sources.map(source => (
+                    <label key={source.id} className="text-xs text-gray-700 flex items-start gap-2">
+                      <input type="checkbox" checked={!excludedIds.includes(source.id)} disabled={loading || (type === 'improve' && source.id === correspondence?.id)}
+                        onChange={event => {
+                          const include = event.target.checked
+                          setExcludedIds(ids => include ? ids.filter(id => id !== source.id) : [...ids, source.id])
+                        }} />
+                      <span>{source.date} · {source.referenceNumber && `${source.referenceNumber} · `}{source.subject || source.subject_hi}</span>
+                    </label>
                   ))}
                 </div>
               )}
@@ -323,10 +357,10 @@ export default function DraftModal({ type, correspondence, letterChain, caseInfo
                 <label className="label">{t('daysOverdue', lang)}</label>
                 <input type="number" className="input-field" value={daysOverdue} onChange={e => setDaysOverdue(e.target.value)} />
               </div>
-              {amount && daysOverdue && (
-                <div className="col-span-3 bg-red-50 rounded-lg px-3 py-2 text-xs text-red-700">
-                  Interest @{interestRate}% = ₹{Math.round(parseFloat(amount) * parseFloat(interestRate) * parseInt(daysOverdue) / 36500).toLocaleString('en-IN')}
-                  {' '}| Total = ₹{(parseFloat(amount) + Math.round(parseFloat(amount) * parseFloat(interestRate) * parseInt(daysOverdue) / 36500)).toLocaleString('en-IN')}
+              {payment && (
+                <div className="col-span-3 bg-gray-50 rounded-lg px-3 py-2 text-xs text-gray-700">
+                  {labelFor('Simple interest', 'साधारण ब्याज')} = ₹{payment.interest.toLocaleString('en-IN')}
+                  {' · '}{labelFor('Total', 'कुल')} = ₹{payment.total.toLocaleString('en-IN')}
                 </div>
               )}
             </div>
@@ -343,21 +377,11 @@ export default function DraftModal({ type, correspondence, letterChain, caseInfo
                   <option value="Superintending Engineer">{t('superEngineer', lang)}</option>
                 </select>
               </div>
-              {caseInfo?.opposingParties && caseInfo.opposingParties.length > 0 && (
-                <div>
-                  <label className="label">{lang === 'hi' ? 'लापरवाह अधिकारी' : 'Negligent Officer'}</label>
-                  <select className="input-field" value={negligentOfficer} onChange={e => updateNegligence(e.target.value)}>
-                    {caseInfo.opposingParties.map(p => (
-                      <option key={p.name} value={p.name}>{p.name} ({p.designation})</option>
-                    ))}
-                  </select>
-                </div>
-              )}
               <div>
-                <label className="label">{t('negligenceDetails', lang)}</label>
-                <textarea className="input-field min-h-[100px]" value={negligence}
+                <label className="label" htmlFor="draft-events">{labelFor('Documented events', 'दर्ज घटनाएँ')}</label>
+                <textarea id="draft-events" className="input-field min-h-[100px]" value={negligence}
                   onChange={e => setNegligence(e.target.value)}
-                  placeholder="Describe specific acts of negligence..." />
+                  placeholder={labelFor('Describe documented events and dates', 'दर्ज घटनाएँ और तारीखें लिखें')} />
               </div>
             </div>
           )}
@@ -370,10 +394,10 @@ export default function DraftModal({ type, correspondence, letterChain, caseInfo
               placeholder={lang === 'hi' ? 'कोई विशेष निर्देश...' : 'Any specific points to include...'} />
           </div>
 
-          {error && <p className="text-red-600 text-sm bg-red-50 p-3 rounded-lg">{error}</p>}
+          {error && <p role="alert" className="text-red-600 text-sm bg-red-50 p-3 rounded-lg">{error}</p>}
 
           {/* Generated draft */}
-          {draft && (
+          {review && (
             <div className="border border-gray-200 rounded-xl">
               <div className="flex items-center justify-between px-4 py-2 bg-gray-50 rounded-t-xl border-b">
                 <span className="text-sm font-medium text-gray-600">{t('generatedDraft', lang)}</span>
@@ -390,29 +414,54 @@ export default function DraftModal({ type, correspondence, letterChain, caseInfo
                   </button>
                 </div>
               </div>
-              <pre className={`p-4 text-sm text-gray-700 whitespace-pre-wrap leading-relaxed max-h-96 overflow-y-auto ${draftLang === 'hi' ? 'font-devanagari text-base' : 'font-sans'}`}>
-                {draft}
-              </pre>
+              <textarea aria-label={t('generatedDraft', lang)} value={draft} disabled={loading}
+                onChange={event => setDraft(event.target.value)}
+                className={`w-full min-h-64 p-4 text-sm text-gray-700 leading-relaxed resize-y ${resultLang === 'hi' ? 'font-devanagari text-base' : 'font-sans'}`} />
+              {review && (
+                <div className="border-t p-4 space-y-2 text-sm text-gray-700">
+                  <h3 className="font-semibold">{labelFor('Review before use', 'उपयोग से पहले जाँचें')}</h3>
+                  <p>{labelFor('Verify references, figures, legal claims, and placeholders against the originals.', 'संदर्भ, राशि, कानूनी दावे और रिक्त स्थान मूल दस्तावेज़ों से मिलाएँ।')}</p>
+                  {review.checks.length > 0 && (
+                    <ul className="list-disc pl-5">{review.checks.map((check, index) => <li key={index}>{check}</li>)}</ul>
+                  )}
+                  {usedSources.length > 0 && (
+                    <>
+                      <h4 className="font-medium">{labelFor('Sources reported by AI', 'AI द्वारा बताए गए स्रोत')}</h4>
+                      <ul className="list-disc pl-5">
+                        {usedSources.map(source => <li key={source.id}>{source.date} · {source.referenceNumber && `${source.referenceNumber} · `}{source.subject || source.subject_hi}</li>)}
+                      </ul>
+                    </>
+                  )}
+                </div>
+              )}
+              <div className="border-t p-4 space-y-2">
+                <label className="label" htmlFor="draft-revision">{labelFor('Revision instructions', 'संशोधन निर्देश')}</label>
+                <textarea id="draft-revision" className="input-field" value={revision} disabled={loading}
+                  onChange={event => setRevision(event.target.value)} />
+                <button className="btn-secondary" disabled={loading || !revision.trim() || !draft.trim()}
+                  onClick={() => handleGenerate(true)}>{labelFor('Revise draft', 'ड्राफ्ट संशोधित करें')}</button>
+              </div>
             </div>
           )}
         </div>
 
         {/* Footer */}
         <div className="p-4 border-t flex gap-3 justify-end flex-wrap">
+          {loading && <button onClick={cancelRequest} className="btn-secondary">{labelFor('Cancel request', 'अनुरोध रद्द करें')}</button>}
           <button onClick={onClose} className="btn-secondary">{t('close', lang)}</button>
-          {draft && (
-            <button onClick={handleGenerate} disabled={loading} className="btn-secondary flex items-center gap-2">
+          {review && (
+            <button onClick={() => handleGenerate()} disabled={loading} className="btn-secondary flex items-center gap-2">
               <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
               {t('regenerate', lang)}
             </button>
           )}
-          {draft && (
-            <button onClick={() => { onUseDraft(draft); onClose() }} className="btn-primary">
+          {review && (
+            <button disabled={loading || !draft.trim()} onClick={() => { onUseDraft(draft.trim(), resultLang); onClose() }} className="btn-primary">
               {t('useThisDraft', lang)}
             </button>
           )}
-          {!draft && (
-            <button onClick={handleGenerate} disabled={loading} className="btn-primary flex items-center gap-2">
+          {!review && (
+            <button onClick={() => handleGenerate()} disabled={loading} className="btn-primary flex items-center gap-2">
               <Wand2 className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
               {loading ? t('generating', lang) : t('generate', lang)}
             </button>

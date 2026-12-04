@@ -16,15 +16,16 @@ After generating any document, call `publish_output()` to:
 
 NETLIFY_SITE env var
 ────────────────────
-Set NETLIFY_SITE in your environment (or .env) to your site's subdomain.
+Set NETLIFY_SITE in your environment to your site's subdomain.
   $env:NETLIFY_SITE = "legal-correspondence-manager"   (PowerShell)
   export NETLIFY_SITE=legal-correspondence-manager      (bash)
 
-If not set, falls back to a placeholder URL that you can copy-edit.
+If unset, only the local output paths are printed.
 """
 
 import os
 import shutil
+from urllib.parse import quote
 
 # ── Resolve project root robustly ─────────────────────────────────────────────
 _HERE        = os.path.dirname(os.path.abspath(__file__))
@@ -32,8 +33,8 @@ PROJECT_ROOT = os.path.normpath(os.path.join(_HERE, ".."))
 PUBLIC_DOCS  = os.path.join(PROJECT_ROOT, "public", "docs")
 
 # ── Netlify site name (override via env var) ──────────────────────────────────
-NETLIFY_SITE = os.environ.get("NETLIFY_SITE", "legal-correspondence-manager")
-NETLIFY_BASE = f"https://{NETLIFY_SITE}.netlify.app"
+NETLIFY_SITE = os.environ.get("NETLIFY_SITE", "").strip()
+NETLIFY_BASE = f"https://{NETLIFY_SITE}.netlify.app" if NETLIFY_SITE else None
 
 
 def _ensure_public_docs():
@@ -73,10 +74,8 @@ def publish_output(
         size = os.path.getsize(dest)
         lines.append(f"  [OK] {label:<5} saved  : {dest}  ({size:,} bytes)")
 
-        # Only HTML gets a public URL (DOCX/PDF are large binaries;
-        # include them too if you want direct download links)
-        netlify_url = f"{NETLIFY_BASE}/docs/{filename}"
-        netlify_urls.append((label, netlify_url))
+        if NETLIFY_BASE:
+            netlify_urls.append((label, f"{NETLIFY_BASE}/docs/{quote(filename)}"))
 
     # ── Print summary ─────────────────────────────────────────────────────────
     print()

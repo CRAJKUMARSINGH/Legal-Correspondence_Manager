@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { Lang } from './types'
 import { useCases, useCorrespondence, useSettings, useLuminaireSync } from './store'
 import Header from './components/Header'
@@ -9,12 +9,24 @@ import Timeline from './components/Timeline'
 import SettingsModal from './components/SettingsModal'
 import OutputToast from './components/OutputToast'
 import { useOutputNotification } from './hooks/useOutputNotification'
+import { readTab, type AppTab } from './navigation'
 
 export default function App() {
   const { settings, saveSettings } = useSettings()
   const [lang, setLang] = useState<Lang>(settings.defaultLang)
-  const [activeTab, setActiveTab] = useState('dashboard')
+  const [activeTab, setActiveTab] = useState(readTab)
   const [showSettings, setShowSettings] = useState(false)
+
+  useEffect(() => {
+    const updateTab = () => setActiveTab(readTab())
+    window.addEventListener('hashchange', updateTab)
+    return () => window.removeEventListener('hashchange', updateTab)
+  }, [])
+
+  const navigateTo = (tab: AppTab) => {
+    window.location.hash = tab
+    setActiveTab(tab)
+  }
 
   const { cases, addCase, updateCase, deleteCase } = useCases()
   const { items, addItem, updateItem, deleteItem } = useCorrespondence()
@@ -32,7 +44,6 @@ export default function App() {
         onToggleLang={toggleLang}
         onOpenSettings={() => setShowSettings(true)}
         activeTab={activeTab}
-        onTabChange={setActiveTab}
         onSync={sync}
         syncing={syncing}
         lastSync={lastSync}
@@ -40,8 +51,13 @@ export default function App() {
       />
 
       <main className="max-w-7xl mx-auto px-4 py-6">
+        {syncError && (
+          <p role="alert" className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-800">
+            {lang === 'hi' ? 'लुमिनेयर सिंक विफल' : 'Luminaire sync failed'} · {syncError}
+          </p>
+        )}
         {activeTab === 'dashboard' && (
-          <Dashboard cases={cases} items={items} lang={lang} onSync={sync} syncing={syncing} onTabChange={setActiveTab} />
+          <Dashboard cases={cases} items={items} lang={lang} onSync={sync} syncing={syncing} onTabChange={navigateTo} />
         )}
         {activeTab === 'cases' && (
           <CaseManager cases={cases} onAdd={addCase} onUpdate={updateCase} onDelete={deleteCase} lang={lang} />

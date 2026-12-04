@@ -4,7 +4,7 @@
 
 # ── Static document assets (/docs/*) ─────────────────────────────────────────
 # Files placed in public/docs/ are copied verbatim to dist/docs/ by Vite.
-# They are served directly by Netlify's CDN without hitting the SPA redirect.
+# Netlify serves them directly from the publish directory.
 [[headers]]
   for = "/docs/*"
   [headers.values]
@@ -12,8 +12,4 @@
     X-Content-Type-Options = "nosniff"
     Content-Disposition  = "inline"
 
-# ── SPA fallback (all other routes → React app) ───────────────────────────────
-[[redirects]]
-  from   = "/*"
-  to     = "/index.html"
-  status = 200
+# App navigation uses URL fragments. Unknown paths return Netlify's 404.
