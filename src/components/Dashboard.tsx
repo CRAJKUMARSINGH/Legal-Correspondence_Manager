@@ -2,6 +2,7 @@ import { FileText, Briefcase, Clock, AlertTriangle, RefreshCw, IndianRupee, Tren
 import type { Correspondence, Case, Lang } from '../types'
 import { t } from '../i18n'
 import { format, differenceInDays } from 'date-fns'
+import { indiaCalendarDate, isOverdue } from '../lib/replyDeadline'
 import InterestCalc from './InterestCalc'
 
 interface Props {
@@ -24,8 +25,9 @@ const statusColors: Record<string, string> = {
 }
 
 export default function Dashboard({ cases, items, lang, onSync, syncing, onTabChange }: Props) {
-  const pending = items.filter(i => i.status === 'pending_reply').length
-  const overdue = items.filter(i => i.status === 'overdue').length
+  const today = indiaCalendarDate()
+  const pending = items.filter(i => i.status === 'pending_reply' && !isOverdue(i, today)).length
+  const overdue = items.filter(i => isOverdue(i, today)).length
   const recent = [...items].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 5)
 
   // Payment summary
@@ -161,7 +163,7 @@ export default function Dashboard({ cases, items, lang, onSync, syncing, onTabCh
                 <tbody className="divide-y divide-gray-100">
                   {cases.slice(0, 5).map(c => {
                     const caseItems = items.filter(i => i.caseId === c.id)
-                    const pendingCount = caseItems.filter(i => i.status === 'pending_reply' || i.status === 'overdue').length
+                    const pendingCount = caseItems.filter(i => i.status === 'pending_reply' || isOverdue(i, today)).length
                     return (
                       <tr key={c.id} className="hover:bg-gray-50 cursor-pointer" onClick={() => onTabChange('cases')}>
                         <td className="px-3 py-3 font-medium text-gray-900">{c.title}</td>
@@ -199,8 +201,8 @@ export default function Dashboard({ cases, items, lang, onSync, syncing, onTabCh
                       )}
                     </div>
                   </div>
-                  <span className={`text-xs px-2 py-1 rounded-full font-medium whitespace-nowrap ${statusColors[item.status] ?? statusColors.draft}`}>
-                    {t(item.status, lang)}
+                  <span className={`text-xs px-2 py-1 rounded-full font-medium whitespace-nowrap ${statusColors[isOverdue(item, today) ? 'overdue' : item.status] ?? statusColors.draft}`}>
+                    {t(isOverdue(item, today) ? 'overdue' : item.status, lang)}
                   </span>
                 </div>
               ))}

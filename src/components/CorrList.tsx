@@ -3,6 +3,7 @@ import { Plus, Search, Eye, Edit2, Trash2, ArrowUpCircle, IndianRupee, Bell, Wan
 import type { Correspondence, Case, Lang, Status } from '../types'
 import { t } from '../i18n'
 import { format } from 'date-fns'
+import { indiaCalendarDate, isOverdue, replyDeadline } from '../lib/replyDeadline'
 import CorrespondenceForm from './CorrespondenceForm'
 import DraftModal from "./DraftModal";
 import ViewModal from './ViewModal'
@@ -58,10 +59,11 @@ export default function CorrList({ items, cases, lang, apiKey, onAdd, onUpdate, 
   const [confirmId, setConfirmId] = useState<string | null>(null)
   const [spop, setSpop] = useState<string | null>(null)
 
+  const today = indiaCalendarDate()
   const filtered = items.filter(i =>
     (!search || i.subject.toLowerCase().includes(search.toLowerCase()) || (i.referenceNumber ?? '').toLowerCase().includes(search.toLowerCase()))
     && (!fCase || i.caseId === fCase)
-    && (!fStatus || i.status === fStatus)
+    && (!fStatus || (isOverdue(i, today) ? 'overdue' : i.status) === fStatus)
     && (!fType || i.type === fType)
   )
 
@@ -110,6 +112,7 @@ export default function CorrList({ items, cases, lang, apiKey, onAdd, onUpdate, 
       ) : (
         <div className="space-y-2">
           {filtered.map(item => {
+            const deadline = replyDeadline(item, today)
             const ci = gc(item.caseId)
             const par = gp(item.parentId)
             return (
@@ -148,6 +151,12 @@ export default function CorrList({ items, cases, lang, apiKey, onAdd, onUpdate, 
                       <p className="text-xs text-gray-400">{format(new Date(item.date), 'dd MMM yyyy')}</p>
                       {item.amount && <p className="text-xs text-red-600 font-semibold">₹{item.amount.toLocaleString('en-IN')}</p>}
                     </div>
+                    {deadline && (
+                      <p className={`mt-1 text-xs ${deadline === 'upcoming' ? 'text-gray-600' : 'font-semibold text-red-700'}`}>
+                        {t(deadline === 'late' ? 'overdue' : 'dueDate', lang)} · <time dateTime={item.dueDate}>{item.dueDate}</time>
+                        {deadline === 'today' && (lang === 'hi' ? ' · आज' : ' · Today')}
+                      </p>
+                    )}
                   </div>
                   <div className="flex flex-col gap-1 shrink-0">
                     <button onClick={() => setViewItem(item)} className="action-btn"><Eye className="w-4 h-4" /></button>
