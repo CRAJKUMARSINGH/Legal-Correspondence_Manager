@@ -10,6 +10,7 @@ PWD Gramin Khand Dwitiya, Udaipur
 import os, shutil, tempfile
 import sys; sys.path.insert(0, os.path.dirname(__file__))
 from output_utils import publish_output
+from docx_standards import apply_standards
 from docx import Document
 from docx.shared import Pt, Cm, RGBColor
 from docx.enum.text import WD_ALIGN_PARAGRAPH
@@ -230,6 +231,7 @@ add_para(doc, "पता      : __________________________", size=12, space_afte
 add_para(doc, "संलग्नक : जमा रसीदों / वाउचरों की प्रतियाँ (उपलब्ध)",
          size=11, space_after=0)
 
+apply_standards(doc)
 doc.save(DOCX_PATH)
 print(f"DOCX saved : {DOCX_PATH}")
 

@@ -16,6 +16,7 @@ from docx.oxml.ns import qn
 from docx.oxml import OxmlElement
 import os, sys
 from datetime import datetime
+from docx_standards import apply_standards
 
 MANGAL = "Mangal"
 BLACK  = RGBColor(0x00, 0x00, 0x00)
@@ -251,6 +252,7 @@ def build_document(out_path):
          False, 12),
     ], align=WD_ALIGN_PARAGRAPH.LEFT, sa=0)
 
+    apply_standards(doc)
     doc.save(out_path)
     print(f"[DOCX] Saved → {out_path}")
 

@@ -9,6 +9,7 @@ Email   : EEDN2PWDUDAIPUR@GMAIL.COM
 import os, shutil, tempfile
 import sys; sys.path.insert(0, os.path.dirname(__file__))
 from output_utils import publish_output
+from docx_standards import apply_standards
 from docx import Document
 from docx.shared import Pt, Cm, RGBColor
 from docx.enum.text import WD_ALIGN_PARAGRAPH
@@ -155,6 +156,7 @@ para(doc, "अधिशासी अभियन्ता",
 para(doc, "सा.नि.वि. जिला खण्ड द्वितीय, उदयपुर",
      align=WD_ALIGN_PARAGRAPH.RIGHT, size=12, sa=0)
 
+apply_standards(doc)
 doc.save(DOCX_PATH)
 print(f"DOCX saved : {DOCX_PATH}")
 

@@ -13,12 +13,23 @@ A bilingual (English/Hindi) legal correspondence tracking and AI drafting app fo
 ## Local dev
 
 ```bash
-npm install
-npm run dev       # http://localhost:5173
-npm run build     # production build
-npm run preview   # preview production build
-npm run smoke     # build and check the production app over HTTP
+pnpm install
+pnpm dev       # http://localhost:5173
+pnpm build     # production build (tsc + vite)
+pnpm preview   # preview production build
+pnpm smoke     # build and check the production app over HTTP
 ```
+
+## Standing Instructions — Generated Document Output
+
+Every letter/document produced by this repo (DOCX, PDF, HTML print views) MUST follow these rules unless the user says otherwise:
+
+- **Paper size:** A4 only
+- **Colour:** black and white only (no colour, no shaded fills)
+- **Header:** none — no running header on any page
+- **Footer:** none — no page numbers, dates, or running footer
+- **Paragraph spacing:** zero vertical space between paragraphs (no space-before/space-after, single spacing)
+- **Horizontal rules:** no horizontal lines (no borders, no `__________` separators, no `<hr>`-style dividers) except where legally required signature lines are explicitly part of the letter format
 
 ## Features
 
@@ -38,13 +49,13 @@ npm run smoke     # build and check the production app over HTTP
 
 | Layer | Library | Version |
 |-------|---------|---------|
-| UI | React | ^18.3.1 |
-| Language | TypeScript | ^5.9.3 (strict mode) |
-| Build | Vite | ^6.4.4 |
-| Styling | Tailwind CSS v4 | ^4.3.3 |
-| Storage | Dexie (IndexedDB) | ^4.4.6 |
+| UI | React | ^19.3.1 |
+| Language | TypeScript | ^7.0.2 (strict mode) |
+| Build | Vite | ^8.4.2 |
+| Styling | Tailwind CSS v4 | ^4.3.5 |
+| Storage | Dexie (IndexedDB) | ^4.4.7 |
 | Search | Fuse.js | ^7.5.0 |
-| Icons | Lucide React | ^0.441.0 |
+| Icons | Lucide React | ^1.89.0 |
 
 ## Security
 

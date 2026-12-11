@@ -24,6 +24,7 @@ from docx.oxml.ns import qn
 from docx.oxml import OxmlElement
 import os
 from datetime import datetime
+from docx_standards import apply_standards
 
 # ── Fonts & colours ──────────────────────────────────────────────────────────
 MANGAL = "Mangal"
@@ -491,6 +492,7 @@ def build_document(out_path):
         "प्रारूप — अधिवक्ता के अवलोकन एवं अनुमोदन हेतु — प्रेषण से पूर्व समीक्षा आवश्यक"),
         size=9, color=GREY)
 
+    apply_standards(doc)
     doc.save(out_path)
     print(f"[DOCX] Saved → {out_path}")
 

@@ -28,6 +28,7 @@ from docx.oxml import OxmlElement
 import os
 import shutil
 from datetime import datetime
+from docx_standards import apply_standards
 
 # ── Subject prefix (short, filesystem-safe) ──────────────────────────────────
 SUBJECT_PREFIX = "MB-Withdrawal-DD2-BAD-PR-25-26-6"
@@ -404,6 +405,7 @@ def build_document(out_path):
         "github.com/CRAJKUMARSINGH/Legal-Correspondence_Manager"),
              size=9, color=RGBColor(0x77, 0x77, 0x77))
 
+    apply_standards(doc)
     doc.save(out_path)
 
 

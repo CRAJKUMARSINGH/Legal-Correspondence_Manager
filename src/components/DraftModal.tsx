@@ -144,7 +144,7 @@ export default function DraftModal({ type, correspondence, letterChain, caseInfo
     font-family: ${fontFamily};
     font-size: 13pt;
     line-height: 1.9;
-    color: #1a1a1a;
+    color: #000;
     margin: 0;
     padding: 0;
     background: #fff;

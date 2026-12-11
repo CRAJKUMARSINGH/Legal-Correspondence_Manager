@@ -32,8 +32,8 @@ export default function ViewModal({ item, caseInfo, parentItem, lang, onClose }:
   }
 
   const handlePrint = () => {
-    const refLine = item.referenceNumber ? `<p style="font-size:12px;color:#666">Ref. No.: ${escapeHtml(item.referenceNumber)}</p>` : ''
-    const caseRef = caseInfo ? `<p style="font-size:11px;color:#888">${escapeHtml(caseInfo.title)}${caseInfo.contractNo ? ` | ${escapeHtml(caseInfo.contractNo)}` : ''}</p>` : ''
+    const refLine = item.referenceNumber ? `<p class="meta">Ref. No.: ${escapeHtml(item.referenceNumber)}</p>` : ''
+    const caseRef = caseInfo ? `<p class="meta">${escapeHtml(caseInfo.title)}${caseInfo.contractNo ? ` | ${escapeHtml(caseInfo.contractNo)}` : ''}</p>` : ''
     const win = window.open('', '_blank')
     if (!win) return
     win.document.write(`
@@ -42,13 +42,14 @@ export default function ViewModal({ item, caseInfo, parentItem, lang, onClose }:
       <title>${escapeHtml(subject)}</title>
       <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari&display=swap" rel="stylesheet">
       <style>
-        body { font-family: 'Times New Roman', serif; max-width: 700px; margin: 40px auto; padding: 20px; color: #111; line-height: 1.7; }
-        .header { border-bottom: 2px solid #1e3570; padding-bottom: 12px; margin-bottom: 20px; }
-        .meta { font-size: 13px; color: #444; margin: 4px 0; }
-        h2 { text-align: center; text-decoration: underline; font-size: 15px; margin: 20px 0; }
-        pre { font-family: inherit; white-space: pre-wrap; font-size: 14px; }
+        @page { size: A4 portrait; margin: 20mm 25mm 20mm 30mm; marks: none; }
+        body { font-family: 'Times New Roman', 'Noto Sans Devanagari', serif; margin: 0; padding: 0; color: #000; line-height: 1.5; }
+        .header { padding-bottom: 0; margin-bottom: 0; }
+        .meta { font-size: 13px; margin: 0; }
+        h2 { text-align: center; text-decoration: underline; font-size: 15px; margin: 0; }
+        pre { font-family: inherit; white-space: pre-wrap; font-size: 14px; margin: 0; }
         .devanagari { font-family: 'Noto Sans Devanagari', sans-serif; }
-        @media print { body { margin: 20px; } }
+        @media print { body { margin: 0; } }
       </style>
       </head><body>
       <div class="header">
@@ -58,7 +59,7 @@ export default function ViewModal({ item, caseInfo, parentItem, lang, onClose }:
         <p class="meta"><strong>From:</strong> ${escapeHtml(item.from)}</p>
         <p class="meta"><strong>To:</strong> ${escapeHtml(item.to)}</p>
         ${item.cc?.length ? `<p class="meta"><strong>CC:</strong> ${escapeHtml(item.cc.join(', '))}</p>` : ''}
-        ${item.amount ? `<p class="meta" style="color:red"><strong>Amount:</strong> ₹${item.amount.toLocaleString('en-IN')}</p>` : ''}
+        ${item.amount ? `<p class="meta"><strong>Amount:</strong> ₹${item.amount.toLocaleString('en-IN')}</p>` : ''}
       </div>
       <h2>${escapeHtml(subject)}</h2>
       <pre class="${viewLang === 'hi' ? 'devanagari' : ''}">${escapeHtml(body)}</pre>
