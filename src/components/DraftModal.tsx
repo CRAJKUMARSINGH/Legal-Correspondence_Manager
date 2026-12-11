@@ -44,7 +44,7 @@ export default function DraftModal({ type, correspondence, letterChain, caseInfo
   const [usedSources, setUsedSources] = useState<Correspondence[]>([])
   const [resultLang, setResultLang] = useState<Lang>(lang)
   const [revision, setRevision] = useState('')
-  const request = useRef<AbortController>()
+  const request = useRef<AbortController | undefined>(undefined)
   const sources = letterChain?.length ? letterChain : correspondence ? [correspondence] : []
   const selectedSources = sources.filter(source => !excludedIds.includes(source.id))
   const payment = paymentDetails(
