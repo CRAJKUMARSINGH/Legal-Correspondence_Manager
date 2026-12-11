@@ -23,3 +23,16 @@ vite.config.ts.timestamp-*.mjs
 # OS junk
 Thumbs.db
 .DS_Store
+
+# Legacy data sub-folders (superseded by root INPUT/ and OUTPUT/)
+data/INPUT_FILES/
+data/output/
+
+# Large binary outputs — track only via Git LFS or exclude entirely
+OUTPUT/**/*.pdf
+OUTPUT/**/*.docx
+INPUT/**/*.pdf
+INPUT/**/*.docx
+INPUT/**/*.jpeg
+INPUT/**/*.jpg
+INPUT/**/*.png

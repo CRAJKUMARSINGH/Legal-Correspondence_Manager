@@ -8,8 +8,8 @@ import win32com.client
 
 import shutil, tempfile
 
-DOCX_SRC  = r"E:\Rajkumar\Legal-Correspondence_Manager\docs\neel_kanth_deposit_refund_application.docx"
-PDF_PATH  = r"E:\Rajkumar\Legal-Correspondence_Manager\docs\neel_kanth_deposit_refund_application.pdf"
+DOCX_SRC  = r"E:\Rajkumar\Legal-Correspondence_Manager\OUTPUT\NEEL-KANTH-DEPOSIT-REFUND\neel_kanth_deposit_refund_application.docx"
+PDF_PATH  = r"E:\Rajkumar\Legal-Correspondence_Manager\OUTPUT\NEEL-KANTH-DEPOSIT-REFUND\neel_kanth_deposit_refund_application.pdf"
 
 # Copy to temp to avoid read-only issues
 _tmp_dir  = tempfile.mkdtemp()

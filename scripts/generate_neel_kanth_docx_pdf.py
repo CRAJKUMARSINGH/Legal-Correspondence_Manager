@@ -17,7 +17,7 @@ from docx.enum.table import WD_TABLE_ALIGNMENT
 from docx.oxml.ns import qn
 from docx.oxml import OxmlElement
 
-OUT_DIR   = r"E:\Rajkumar\Legal-Correspondence_Manager\docs"
+OUT_DIR   = r"E:\Rajkumar\Legal-Correspondence_Manager\OUTPUT\NEEL-KANTH-DEPOSIT-REFUND"
 DOCX_PATH = os.path.join(OUT_DIR, "neel_kanth_deposit_refund_application.docx")
 PDF_PATH  = os.path.join(OUT_DIR, "neel_kanth_deposit_refund_application.pdf")
 
