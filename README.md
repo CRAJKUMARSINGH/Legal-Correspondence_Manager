@@ -31,6 +31,17 @@ Every letter/document produced by this repo (DOCX, PDF, HTML print views) MUST f
 - **Paragraph spacing:** zero vertical space between paragraphs (no space-before/space-after, single spacing)
 - **Horizontal rules:** no horizontal lines (no borders, no `__________` separators, no `<hr>`-style dividers) except where legally required signature lines are explicitly part of the letter format
 
+### Standing order — Notesheet (कार्यालय टिप्पणी) requests
+
+For every future notesheet/office-note request, in addition to the rules above:
+
+- **Black & white only** — no colour fills, shading, highlights, or coloured text anywhere (including embedded images — convert to grayscale)
+- **A4 portrait**
+- **15 mm top and bottom margins**
+- **Uniform 12 pt font** for the entire document — no larger titles, no smaller footnotes
+- **No titled/multi-section layout** — no numbered remark headings like "1. तथ्यात्मक विवरण"; only untitled paragraphs (bold inline labels like दिनांक/विषय are fine)
+- Implemented via `apply_standards(doc, font_size=12, top_margin=Cm(1.5), bottom_margin=Cm(1.5))` in `scripts/docx_standards.py`
+
 ## Features
 
 - Case management with opposing party tracking
