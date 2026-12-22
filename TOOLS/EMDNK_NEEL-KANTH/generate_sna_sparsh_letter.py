@@ -16,7 +16,16 @@ from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.oxml.ns import qn
 from docx.oxml import OxmlElement
 
-OUT_DIR   = r"E:\Rajkumar\Legal-Correspondence_Manager\OUTPUT\SNA-SPARSH-SSO-MAPPING-DN2-UDAIPUR"
+try:
+    _script = os.path.abspath(__file__)
+except NameError:
+    _script = os.path.abspath(sys.argv[0])
+
+OUT_DIR   = os.path.join(
+    os.path.normpath(os.path.join(os.path.dirname(_script), "..")),
+    "OUTPUT", "SNA-SPARSH-SSO-MAPPING-DN2-UDAIPUR"
+)
+os.makedirs(OUT_DIR, exist_ok=True)
 DOCX_PATH = os.path.join(OUT_DIR, "SNA_SPARSH_SSO_Mapping_DN2_Udaipur.docx")
 PDF_PATH  = os.path.join(OUT_DIR, "SNA_SPARSH_SSO_Mapping_DN2_Udaipur.pdf")
 FONT      = "Nirmala UI"

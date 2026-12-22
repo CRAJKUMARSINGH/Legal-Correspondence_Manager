@@ -31,6 +31,41 @@ Every letter/document produced by this repo (DOCX, PDF, HTML print views) MUST f
 - **Paragraph spacing:** zero vertical space between paragraphs (no space-before/space-after, single spacing)
 - **Horizontal rules:** no horizontal lines (no borders, no `__________` separators, no `<hr>`-style dividers) except where legally required signature lines are explicitly part of the letter format
 
+### Standing order — Hindi formal correspondence (DOCX / PDF)
+
+Applies to every DOCX or PDF produced for formal Hindi government letters, representations, applications, and legal notices (all matters under `MATTERS/`). The authoritative reference is `MATTERS/PREU02_PREMLATA-VS-ANIL-KHICHI/04_ARCHIVE/premlata_hearing_representation_2026-12-18.docx`.
+
+| Property | Required value |
+|---|---|
+| **Font** | `Mangal` — set on **both** `w:ascii` / `w:hAnsi` and `w:cs` (complex-script) in every run; also set as the document-level default (`w:docDefaults → w:rPrDefault`) |
+| **Body font size** | Inherited from document default (12 pt set in `docDefault`); do **not** set `w:sz` / `w:szCs` on individual body runs |
+| **Heading / section title size** | 12 pt explicit (`w:sz` = 24 half-pts), bold |
+| **Table cell font size** | 10 pt explicit (`w:sz` = 20 half-pts) |
+| **Page size** | A4 — 8.27 × 11.69 inch (`w:pgSz w:w="11906" w:h="16838"`) |
+| **Margins** | top = 0.748", bottom = 0.590", left = 0.748", right = 0.748" |
+| **Line spacing** | `190500` EMU, rule = `exact` (≈ 15 pt) for body paragraphs; `177800` EMU exact for date / reference lines |
+| **Space before** | Not set (inherited = 0); never add `w:before` |
+| **Space after** | 2–5 pt contextually (`w:after` in twips = pt × 20) |
+| **Address sub-line indent** | `left = 0.315"` for lines indented under "सेवा में," etc.; no first-line indent anywhere |
+| **Body paragraph indent** | None — body paragraphs start flush (no `w:ind w:firstLine`, no `w:ind w:left` on body paras) |
+| **Decorative rule lines** | **Prohibited** — no `═══`, `───`, `<hr>`, or box-drawing dividers; use clean bold section headings only |
+| **Page numbers** | `PAGE` field code in footer, centre-aligned |
+| **Colour / shading** | Table header rows may use light blue (`#D9E1F2`) fill; all text black |
+
+**Python helper contract** (`scripts/gen_preu02_docs.py` and any future script):
+
+```python
+FONT    = "Mangal"           # both ascii/hAnsi and cs
+A4_W    = Inches(8.27)
+A4_H    = Inches(11.69)
+LS_BODY = 190500             # EMU, rule="exact"
+LS_REF  = 177800             # EMU, rule="exact"  (date/ref lines)
+INDENT_ADDR = Inches(0.315)  # address sub-lines only
+# Body size: inherited — do NOT pass size_hp to rfont() for body runs
+# Heading size: size_hp = 24  (12 pt)
+# Table cell size: size_hp = 20  (10 pt)
+```
+
 ### Standing order — Notesheet (कार्यालय टिप्पणी) requests
 
 For every future notesheet/office-note request, in addition to the rules above:

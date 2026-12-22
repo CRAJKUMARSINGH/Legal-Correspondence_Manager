@@ -27,10 +27,10 @@ from docx.oxml import OxmlElement
 
 BLACK = RGBColor(0x00, 0x00, 0x00)
 
-# A4 portrait; margins match the existing house style
+# A4 portrait; 20 mm margins on all sides
 _PAGE_W, _PAGE_H = Cm(21.0), Cm(29.7)
-_M_TOP, _M_BOTTOM = Cm(2.5), Cm(2.5)
-_M_LEFT, _M_RIGHT = Cm(3.0), Cm(2.5)
+_M_TOP, _M_BOTTOM = Cm(2.0), Cm(2.0)
+_M_LEFT, _M_RIGHT = Cm(2.0), Cm(2.0)
 
 
 def _strip_header_footer(section):
