@@ -5,6 +5,7 @@ type Strings = Record<string, string>
 const en: Strings = {
   appTitle: 'Legal Correspondence Manager',
   appSubtitle: 'Track, Draft & Escalate with Legal Acumen',
+  landing: 'Home',
   newCase: 'New Case',
   newLetter: 'New Letter',
   cases: 'Cases',
@@ -116,6 +117,7 @@ const en: Strings = {
 const hi: Strings = {
   appTitle: 'कानूनी पत्राचार प्रबंधक',
   appSubtitle: 'कानूनी दक्षता के साथ ट्रैक करें, ड्राफ्ट करें और एस्केलेट करें',
+  landing: 'होम',
   newCase: 'नया मामला',
   newLetter: 'नया पत्र',
   cases: 'मामले',
