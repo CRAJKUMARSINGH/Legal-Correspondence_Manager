@@ -16,6 +16,19 @@ __pycache__/
 # Debug and log files
 *.log
 debug.log
+*_log.txt
+gen_log*.txt
+table_log*.txt
+
+# Root-level debug/inspect scripts (one-off, never commit)
+compare_layout.py
+inspect_layout.py
+inspect_tables.py
+run_gen*.ps1
+scripts/gen_preu02_docs.py
+scripts/inspect_archive*.py
+scripts/verify_final.py
+scripts/OUTPUT/
 
 # Vite cache artefacts
 vite.config.ts.timestamp-*.mjs

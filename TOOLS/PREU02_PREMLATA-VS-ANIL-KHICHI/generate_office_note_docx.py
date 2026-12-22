@@ -54,10 +54,8 @@ try:
 except NameError:
     _script = os.path.abspath(sys.argv[0])
 
-BASE_DIR   = os.path.dirname(_script)
-# Normalise to avoid mixed-separator issues on Windows
-BASE_DIR   = os.path.normpath(BASE_DIR)
-OUTPUT_DIR = os.path.join(BASE_DIR, "OUTPUT")
+BASE_DIR   = os.path.normpath(os.path.dirname(_script))
+OUTPUT_DIR = os.path.normpath(os.path.join(BASE_DIR, "..", "OUTPUT"))
 
 def make_output_folder():
     """Create OUTPUT/<timestamp>_<subject>/ and return the path + stem."""
