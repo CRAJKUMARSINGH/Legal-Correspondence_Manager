@@ -45,25 +45,28 @@ def _strip_header_footer(section):
                 r.text = ""
 
 
-def _fix_paragraph(p):
+def _fix_paragraph(p, font_size=None):
     pf = p.paragraph_format
     pf.space_before = Pt(0)
     pf.space_after = Pt(0)
     pf.line_spacing_rule = WD_LINE_SPACING.SINGLE
     pf.line_spacing = 1.0
-    # remove paragraph borders (horizontal rules)
+    # remove paragraph borders (horizontal rules) and shading (colour fills)
     pPr = p._p.find(qn('w:pPr'))
     if pPr is not None:
-        pBdr = pPr.find(qn('w:pBdr'))
-        if pBdr is not None:
-            pPr.remove(pBdr)
+        for tag in ('w:pBdr', 'w:shd'):
+            el = pPr.find(qn(tag))
+            if el is not None:
+                pPr.remove(el)
     for r in p.runs:
         r.font.color.rgb = BLACK
+        if font_size is not None:
+            r.font.size = Pt(font_size)
         if r.font.highlight_color is not None:
             r.font.highlight_color = None
 
 
-def _nil_table_borders(tbl):
+def _nil_table_borders(tbl, font_size=None):
     """Force every table border to nil and strip cell shading/borders."""
     tblPr = tbl._tbl.tblPr
     if tblPr is None:
@@ -89,33 +92,40 @@ def _nil_table_borders(tbl):
                     tcPr.remove(el)
             # paragraphs inside the cell
             for p in cell.paragraphs:
-                _fix_paragraph(p)
+                _fix_paragraph(p, font_size)
             # nested tables (one level is enough for these docs)
             for nested in cell.tables:
-                _nil_table_borders(nested)
+                _nil_table_borders(nested, font_size)
                 for nr in nested.rows:
                     for nc in nr.cells:
                         for p in nc.paragraphs:
-                            _fix_paragraph(p)
+                            _fix_paragraph(p, font_size)
 
 
-def apply_standards(doc):
-    """Normalise an entire python-docx Document to the standing rules."""
+def apply_standards(doc, font_size=None, top_margin=None, bottom_margin=None):
+    """
+    Normalise an entire python-docx Document to the standing rules.
+
+    font_size      : if set, forces every run to this point size
+                     (notesheet standing order: 12)
+    top_margin     : override top margin (notesheet standing order: 15 mm)
+    bottom_margin  : override bottom margin (notesheet standing order: 15 mm)
+    """
     for sec in doc.sections:
         sec.page_width = _PAGE_W
         sec.page_height = _PAGE_H
-        sec.top_margin = _M_TOP
-        sec.bottom_margin = _M_BOTTOM
+        sec.top_margin = top_margin if top_margin is not None else _M_TOP
+        sec.bottom_margin = bottom_margin if bottom_margin is not None else _M_BOTTOM
         sec.left_margin = _M_LEFT
         sec.right_margin = _M_RIGHT
         _strip_header_footer(sec)
 
     # body-level paragraphs
     for p in doc.paragraphs:
-        _fix_paragraph(p)
+        _fix_paragraph(p, font_size)
 
     # paragraphs inside tables (incl. borders/shading removal)
     for tbl in doc.tables:
-        _nil_table_borders(tbl)
+        _nil_table_borders(tbl, font_size)
 
     return doc
