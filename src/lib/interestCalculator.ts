@@ -416,10 +416,11 @@ export function useInterestCalculator() {
 
         // Calculate scenarios
         const commonRates = InterestCalculator.getCommonRates()
-        const scenarioRates = commonRates.slice(0, 4).map(r => ({
+        const SCENARIO_COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444'] as const
+        const scenarioRates = commonRates.slice(0, 4).map((r, i) => ({
           name: r.name,
           rate: r.rate,
-          color: ['#3b82f6', '#10b981', '#f59e0b', '#ef4444'][commonRates.indexOf(r)]
+          color: SCENARIO_COLORS[i] ?? '#3b82f6'
         }))
         
         const scenarioCalculations = InterestCalculator.calculateScenarios(

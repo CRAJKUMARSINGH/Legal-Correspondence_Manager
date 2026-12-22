@@ -115,7 +115,6 @@ class OfflineManager {
 
     try {
       const actionsToProcess = [...this.queuedActions]
-      const failedActions: QueuedAction[] = []
 
       for (const action of actionsToProcess) {
         try {
@@ -124,19 +123,13 @@ class OfflineManager {
           this.queuedActions = this.queuedActions.filter(a => a.id !== action.id)
         } catch (error) {
           console.error(`Failed to execute action ${action.id}:`, error)
-          
-          // Retry logic with exponential backoff
           action.retryCount++
           const maxRetries = 3
-          const backoffDelay = Math.min(1000 * Math.pow(2, action.retryCount), 30000)
-          
-          if (action.retryCount < maxRetries) {
-            setTimeout(() => {
-              failedActions.push(action)
-            }, backoffDelay)
-          } else {
-            console.error(`Max retries exceeded for action ${action.id}`)
+          if (action.retryCount >= maxRetries) {
+            console.error(`Max retries exceeded for action ${action.id}, dropping.`)
+            this.queuedActions = this.queuedActions.filter(a => a.id !== action.id)
           }
+          // else: action stays in queue and retries on next processQueue call
         }
       }
 

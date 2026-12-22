@@ -13,8 +13,8 @@ export class LegalCorrespondenceDB extends Dexie {
   constructor() {
     super('LegalCorrespondenceDB')
     this.version(1).stores({
-      cases: '++id, title, clientName, createdAt, luminaireId',
-      correspondence: '++id, caseId, subject, type, status, date, createdAt, luminaireId',
+      cases: 'id, title, clientName, createdAt, luminaireId',
+      correspondence: 'id, caseId, subject, type, status, date, createdAt, luminaireId',
       settings: '++id, apiKey, defaultLang'
     })
   }

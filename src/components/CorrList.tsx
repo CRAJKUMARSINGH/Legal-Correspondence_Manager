@@ -132,7 +132,7 @@ export default function CorrList({ items, cases, lang, apiKey, onAdd, onUpdate, 
                           {t(item.status, lang)} ▾
                         </button>
                         {spop === item.id && (
-                          <div className="absolute top-6 left-0 z-20 bg-white border border-gray-200 rounded-lg shadow-lg py-1 min-w-36">
+                          <div className="absolute top-6 left-0 z-20 bg-white border border-gray-200 rounded-lg shadow-lg py-1 min-w-36" onMouseDown={e => e.stopPropagation()}>
                             {ALL.map(s => (
                               <button key={s} onClick={() => { onUpdate(item.id, { status: s }); setSpop(null) }}
                                 className={`w-full text-left px-3 py-1.5 text-xs hover:bg-gray-50 ${item.status === s ? 'font-semibold text-legal-700' : 'text-gray-700'}`}>
@@ -167,7 +167,7 @@ export default function CorrList({ items, cases, lang, apiKey, onAdd, onUpdate, 
                     <button onClick={() => { setDraftItem(item); setDraftType('escalation') }} className="action-btn text-purple-600" title={t('escalate', lang)}><ArrowUpCircle className="w-4 h-4" /></button>
                     <button onClick={() => { setDraftItem(item); setDraftType('improve') }} className="action-btn text-blue-600" title={t('improveLetter', lang)}><Sparkles className="w-4 h-4" /></button>
                     <button onClick={() => { setDraftItem(item); setDraftType('fresh_notice') }} className="action-btn text-legal-700" title={t('newLetter', lang)}><Wand2 className="w-4 h-4" /></button>
-                    <button onClick={() => setConfirmId(item.id)} className="action-btn text-red-400"><Trash2 className="w-4 h-4" /></button>
+                    <button onClick={() => { setSpop(null); setConfirmId(item.id) }} className="action-btn text-red-400"><Trash2 className="w-4 h-4" /></button>
                   </div>
                 </div>
               </div>

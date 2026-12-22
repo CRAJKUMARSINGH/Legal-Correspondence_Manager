@@ -188,24 +188,27 @@ export class DataValidator {
             return `${fieldLabel} must be a string`
           }
           break
-        case 'number':
+        case 'number': {
           const numValue = Number(value)
           if (isNaN(numValue)) {
             return `${fieldLabel} must be a number`
           }
           value = numValue
           break
-        case 'email':
+        }
+        case 'email': {
           if (typeof value !== 'string' || !rule.pattern!.test(value)) {
             return `${fieldLabel} must be a valid email address`
           }
           break
-        case 'date':
+        }
+        case 'date': {
           const dateValue = new Date(value)
           if (isNaN(dateValue.getTime())) {
             return `${fieldLabel} must be a valid date`
           }
           break
+        }
         case 'array':
           if (!Array.isArray(value)) {
             return `${fieldLabel} must be an array`

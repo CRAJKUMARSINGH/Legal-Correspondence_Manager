@@ -9,11 +9,14 @@ export default function InterestCalc({ lang }: Props) {
   const [rate, setRate] = useState('18')
   const [days, setDays] = useState('')
   const [from, setFrom] = useState('')
-  const [to, setTo] = useState(new Date().toISOString().split('T')[0])
+  const [to, setTo] = useState(new Date().toISOString().split('T')[0] as string)
 
-  const calcDays = () => {
-    if (from && to) {
-      const d = Math.max(0, Math.floor((new Date(to).getTime() - new Date(from).getTime()) / 86400000))
+  // Takes explicit values so it always reads the latest, not stale state
+  const calcDaysFrom = (fromVal: string, toVal: string) => {
+    if (fromVal && toVal) {
+      const d = Math.max(0, Math.floor(
+        (new Date(toVal).getTime() - new Date(fromVal).getTime()) / 86400000
+      ))
       setDays(String(d))
     }
   }
@@ -44,15 +47,25 @@ export default function InterestCalc({ lang }: Props) {
         </div>
         <div>
           <label className="label">{hi ? 'प्रारंभ तिथि' : 'From Date'}</label>
-          <input type="date" className="input-field" value={from} onChange={e => { setFrom(e.target.value); }} onBlur={calcDays} />
+          <input
+            type="date"
+            className="input-field"
+            value={from}
+            onChange={e => { setFrom(e.target.value); calcDaysFrom(e.target.value, to) }}
+          />
         </div>
         <div>
           <label className="label">{hi ? 'अंत तिथि' : 'To Date'}</label>
-          <input type="date" className="input-field" value={to} onChange={e => { setTo(e.target.value); }} onBlur={calcDays} />
+          <input
+            type="date"
+            className="input-field"
+            value={to}
+            onChange={e => { setTo(e.target.value); calcDaysFrom(from, e.target.value) }}
+          />
         </div>
       </div>
       <div className="flex items-center gap-2 mb-4">
-        <button onClick={calcDays} className="btn-secondary text-xs px-3 py-1.5">
+        <button onClick={() => calcDaysFrom(from, to)} className="btn-secondary text-xs px-3 py-1.5">
           {hi ? 'दिन गणना करें' : 'Calculate Days'}
         </button>
         {d > 0 && <span className="text-xs text-gray-500">{d} {hi ? 'दिन' : 'days'}</span>}

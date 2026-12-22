@@ -79,7 +79,7 @@ export default function CaseManager({ cases, onAdd, onUpdate, onDelete, lang }: 
     <div className="space-y-4">
       <div className="flex justify-between items-center">
         <h2 className="text-lg font-semibold text-gray-700">{t('cases', lang)}</h2>
-        <button onClick={() => setShowForm(!showForm)}
+        <button onClick={() => { if (editingCase) cancelEdit(); else setShowForm(s => !s) }}
           className="flex items-center gap-2 px-4 py-2 bg-legal-700 text-white rounded-lg hover:bg-legal-600 text-sm font-medium">
           <Plus className="w-4 h-4" /> {t('newCase', lang)}
         </button>

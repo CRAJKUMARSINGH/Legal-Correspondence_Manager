@@ -47,8 +47,8 @@ export class DataManager {
       const importData: ExportData = JSON.parse(jsonString)
       
       // Validate data structure
-      if (!importData.cases || !importData.correspondence || !importData.settings) {
-        throw new Error('Invalid import data format')
+      if (!Array.isArray(importData.cases) || !Array.isArray(importData.correspondence) || !importData.settings) {
+        throw new Error('Invalid import data format: missing required fields')
       }
 
       await StorageService.importData({

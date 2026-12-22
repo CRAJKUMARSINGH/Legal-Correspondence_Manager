@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import type { Correspondence, Case } from './types'
 import { fetchLuminaireCases, fetchLuminaireCorrespondence } from './lib/luminaireApi'
 import type { LuminaireCase, LuminaireCorrespondence } from './lib/luminaireApi'
@@ -40,8 +40,8 @@ async function runSeedAndMigrationOnce() {
   await StorageService.saveCorrespondence(seededCorr)
 }
 
-// Initialize seed/migration
-runSeedAndMigrationOnce()
+// Initialize seed/migration — expose promise so hooks can await it
+export const seedReady = runSeedAndMigrationOnce()
 
 // ── Hooks ────────────────────────────────────────────────────────────────────
 
@@ -52,7 +52,7 @@ export function useCases() {
   // Load cases on mount
   useEffect(() => {
     let mounted = true
-    StorageService.loadCases().then(loadedCases => {
+    seedReady.then(() => StorageService.loadCases()).then(loadedCases => {
       if (mounted) {
         setCases(loadedCases)
         setLoading(false)
@@ -76,8 +76,13 @@ export function useCases() {
     []
   )
 
+  const loadedRef = useRef(false)
   useEffect(() => {
-    if (cases.length > 0) {
+    if (!loading) loadedRef.current = true
+  }, [loading])
+
+  useEffect(() => {
+    if (loadedRef.current) {
       debouncedSave(cases)
     }
   }, [cases, debouncedSave])
@@ -112,7 +117,7 @@ export function useCorrespondence() {
   // Load correspondence on mount
   useEffect(() => {
     let mounted = true
-    StorageService.loadCorrespondence().then(loadedItems => {
+    seedReady.then(() => StorageService.loadCorrespondence()).then(loadedItems => {
       if (mounted) {
         setItems(loadedItems)
         setLoading(false)
@@ -136,8 +141,13 @@ export function useCorrespondence() {
     []
   )
 
+  const loadedRef = useRef(false)
   useEffect(() => {
-    if (items.length > 0) {
+    if (!loading) loadedRef.current = true
+  }, [loading])
+
+  useEffect(() => {
+    if (loadedRef.current) {
       debouncedSave(items)
     }
   }, [items, debouncedSave])
@@ -172,7 +182,7 @@ export function useSettings() {
   // Load settings on mount
   useEffect(() => {
     let mounted = true
-    StorageService.loadSettings().then(loadedSettings => {
+    seedReady.then(() => StorageService.loadSettings()).then(loadedSettings => {
       if (mounted) {
         setSettings(loadedSettings)
         setLoading(false)
