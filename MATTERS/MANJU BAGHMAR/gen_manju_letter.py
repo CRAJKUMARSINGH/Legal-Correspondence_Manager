@@ -191,9 +191,10 @@ p(doc, "P.W.D. ज़ोन-II, उदयपुर",              align=R, bold=
 # ADDRESSEE
 # ════════════════════════════════════════════════════════════════════════════
 p(doc, "सेवा में,",                             align=L, after=0, line=LINE_REF)
-p(doc, "माननीय श्रीमती मंजु बाघमार",          align=L, indent=ADDR_IND, after=0, line=LINE_REF)
-p(doc, "P.W.D. मंत्री, राजस्थान सरकार,",      align=L, indent=ADDR_IND, after=0, line=LINE_REF)
-p(doc, "जयपुर।",                               align=L, indent=ADDR_IND, after=10, line=LINE_REF)
+p(doc, "माननीय डॉ॰ मंजू बाघमार",                                        align=L, indent=ADDR_IND, after=0, line=LINE_REF)
+p(doc, "राज्य मंत्री, सार्वजनिक निर्माण विभाग (PWD),",                 align=L, indent=ADDR_IND, after=0, line=LINE_REF)
+p(doc, "महिला बाल विकास विभाग एवं बाल अधिकारिता विभाग,",              align=L, indent=ADDR_IND, after=0, line=LINE_REF)
+p(doc, "राजस्थान सरकार, जयपुर।",                                        align=L, indent=ADDR_IND, after=10, line=LINE_REF)
 
 # ════════════════════════════════════════════════════════════════════════════
 # SUBJECT
@@ -406,9 +407,10 @@ p   { margin: 0 0 3pt 0; }
 
 <!-- ══ ADDRESSEE ══ -->
 <p>सेवा में,</p>
-<p class="ind">माननीय श्रीमती मंजु बाघमार</p>
-<p class="ind">P.W.D. मंत्री, राजस्थान सरकार,</p>
-<p class="ind gap10">जयपुर।</p>
+<p class="ind">माननीय डॉ॰ मंजू बाघमार</p>
+<p class="ind">राज्य मंत्री, सार्वजनिक निर्माण विभाग (PWD),</p>
+<p class="ind">महिला बाल विकास विभाग एवं बाल अधिकारिता विभाग,</p>
+<p class="ind gap10">राजस्थान सरकार, जयपुर।</p>
 
 <!-- ══ SUBJECT ══ -->
 <p class="gap8">
@@ -416,10 +418,6 @@ p   { margin: 0 0 3pt 0; }
   प्रार्थी के विरुद्ध अधीशाषी अभियन्ता श्री अनिल खींची द्वारा
   दुर्व्यवहार की सम्यक् जाँच में विलम्ब — हस्तक्षेप बाबत।
 </p>
-
-<!-- ══ REFERENCES ══ -->
-<p>
-  <span class="bold">संदर्भ:</span>
   (1) प्रार्थिनी का दुर्व्यवहार से सम्बन्धित प्रस्तुत सम्पर्क-आवेदन
   दिनांक 07/12/2026 एवं
 </p>
