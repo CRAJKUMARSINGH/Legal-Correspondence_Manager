@@ -22,25 +22,26 @@ interface Props {
 }
 
 const SC: Record<string, string> = {
-  sent: 'bg-blue-100 text-blue-700',
-  pending_reply: 'bg-yellow-100 text-yellow-700',
-  replied: 'bg-green-100 text-green-700',
-  escalated: 'bg-purple-100 text-purple-700',
-  resolved: 'bg-gray-100 text-gray-600',
-  overdue: 'bg-red-100 text-red-700',
-  draft: 'bg-slate-100 text-slate-600',
+  sent: 'bg-tint-sent text-status-sent',
+  pending_reply: 'bg-tint-awaiting text-status-awaiting',
+  replied: 'bg-tint-replied text-status-replied',
+  escalated: 'bg-tint-awaiting text-clay-deep',
+  resolved: 'bg-tint-closed text-status-closed',
+  overdue: 'bg-tint-awaiting text-status-awaiting',
+  draft: 'bg-tint-draft text-status-draft',
 }
 
+// §2: one neutral family for type chips — oat pill, ink text, hairline border.
 const TC: Record<string, string> = {
-  notice: 'bg-orange-50 text-orange-700 border-orange-200',
-  reminder: 'bg-yellow-50 text-yellow-700 border-yellow-200',
-  payment_demand: 'bg-red-50 text-red-700 border-red-200',
-  escalation: 'bg-purple-50 text-purple-700 border-purple-200',
-  reply: 'bg-green-50 text-green-700 border-green-200',
-  response: 'bg-teal-50 text-teal-700 border-teal-200',
-  order: 'bg-blue-50 text-blue-700 border-blue-200',
-  complaint: 'bg-pink-50 text-pink-700 border-pink-200',
-  other: 'bg-gray-50 text-gray-600 border-gray-200',
+  notice: 'bg-oat text-ink border-rule',
+  reminder: 'bg-oat text-ink border-rule',
+  payment_demand: 'bg-oat text-ink border-rule',
+  escalation: 'bg-oat text-ink border-rule',
+  reply: 'bg-oat text-ink border-rule',
+  response: 'bg-oat text-ink border-rule',
+  order: 'bg-oat text-ink border-rule',
+  complaint: 'bg-oat text-ink border-rule',
+  other: 'bg-oat text-ink border-rule',
 }
 
 const ALL: Status[] = ['sent', 'pending_reply', 'replied', 'escalated', 'resolved', 'overdue', 'draft']
@@ -78,7 +79,7 @@ export default function CorrList({ items, cases, lang, apiKey, onAdd, onUpdate, 
     <div className="space-y-4">
       <div className="flex flex-wrap gap-3 items-center justify-between">
         <h2 className="text-lg font-semibold text-gray-700">{t('correspondence', lang)}</h2>
-        <button onClick={() => setShowForm(true)} className="flex items-center gap-2 px-4 py-2 bg-legal-700 text-white rounded-lg hover:bg-legal-600 text-sm font-medium">
+        <button onClick={() => setShowForm(true)} className="flex items-center gap-2 px-4 py-2 bg-clay text-white rounded-full hover:bg-clay-deep text-sm font-medium">
           <Plus className="w-4 h-4" /> {t('newLetter', lang)}
         </button>
       </div>
@@ -135,7 +136,7 @@ export default function CorrList({ items, cases, lang, apiKey, onAdd, onUpdate, 
                           <div className="absolute top-6 left-0 z-20 bg-white border border-gray-200 rounded-lg shadow-lg py-1 min-w-36" onMouseDown={e => e.stopPropagation()}>
                             {ALL.map(s => (
                               <button key={s} onClick={() => { onUpdate(item.id, { status: s }); setSpop(null) }}
-                                className={`w-full text-left px-3 py-1.5 text-xs hover:bg-gray-50 ${item.status === s ? 'font-semibold text-legal-700' : 'text-gray-700'}`}>
+                                className={`w-full text-left px-3 py-1.5 text-xs hover:bg-paper-2 ${item.status === s ? 'font-semibold text-clay' : 'text-ink-2'}`}>
                                 {t(s, lang)}
                               </button>
                             ))}
@@ -143,7 +144,7 @@ export default function CorrList({ items, cases, lang, apiKey, onAdd, onUpdate, 
                         )}
                       </div>
                       {ci && <span className="text-xs text-gray-400 bg-gray-100 px-2 py-0.5 rounded-full truncate max-w-32">{ci.title}</span>}
-                      {item.referenceNumber && <span className="text-xs text-legal-700 font-mono bg-blue-50 px-2 py-0.5 rounded border border-blue-100">#{item.referenceNumber}</span>}
+                      {item.referenceNumber && <span className="text-xs text-ink-2 font-mono bg-oat px-2 py-0.5 rounded-xs border border-rule">#{item.referenceNumber}</span>}
                     </div>
                     <h3 className="font-semibold text-gray-800 truncate text-sm">{lang === 'hi' && item.subject_hi ? item.subject_hi : item.subject}</h3>
                     <p className="text-xs text-gray-500 mt-0.5 truncate">{item.from} → {item.to}</p>
@@ -166,7 +167,7 @@ export default function CorrList({ items, cases, lang, apiKey, onAdd, onUpdate, 
                     <button onClick={() => { setDraftItem(item); setDraftType('payment_demand') }} className="action-btn text-red-600" title={t('draftPaymentDemand', lang)}><IndianRupee className="w-4 h-4" /></button>
                     <button onClick={() => { setDraftItem(item); setDraftType('escalation') }} className="action-btn text-purple-600" title={t('escalate', lang)}><ArrowUpCircle className="w-4 h-4" /></button>
                     <button onClick={() => { setDraftItem(item); setDraftType('improve') }} className="action-btn text-blue-600" title={t('improveLetter', lang)}><Sparkles className="w-4 h-4" /></button>
-                    <button onClick={() => { setDraftItem(item); setDraftType('fresh_notice') }} className="action-btn text-legal-700" title={t('newLetter', lang)}><Wand2 className="w-4 h-4" /></button>
+                    <button onClick={() => { setDraftItem(item); setDraftType('fresh_notice') }} className="action-btn text-clay" title={t('newLetter', lang)}><Wand2 className="w-4 h-4" /></button>
                     <button onClick={() => { setSpop(null); setConfirmId(item.id) }} className="action-btn text-red-400"><Trash2 className="w-4 h-4" /></button>
                   </div>
                 </div>

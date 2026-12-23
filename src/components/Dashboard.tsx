@@ -14,14 +14,15 @@ interface Props {
   onTabChange: (tab: 'cases' | 'correspondence') => void
 }
 
+// §2 status colours — tint fill + status text, muted.
 const statusColors: Record<string, string> = {
-  sent: 'bg-blue-100 text-blue-800',
-  pending_reply: 'bg-yellow-100 text-yellow-800',
-  replied: 'bg-green-100 text-green-800',
-  escalated: 'bg-purple-100 text-purple-800',
-  resolved: 'bg-gray-100 text-gray-700',
-  overdue: 'bg-red-100 text-red-800',
-  draft: 'bg-slate-100 text-slate-700',
+  sent: 'bg-tint-sent text-status-sent',
+  pending_reply: 'bg-tint-awaiting text-status-awaiting',
+  replied: 'bg-tint-replied text-status-replied',
+  escalated: 'bg-tint-awaiting text-clay-deep',
+  resolved: 'bg-tint-closed text-status-closed',
+  overdue: 'bg-tint-awaiting text-status-awaiting',
+  draft: 'bg-tint-draft text-status-draft',
 }
 
 export default function Dashboard({ cases, items, lang, onSync, syncing, onTabChange }: Props) {
@@ -48,10 +49,10 @@ export default function Dashboard({ cases, items, lang, onSync, syncing, onTabCh
     : 0
 
   const stats = [
-    { label: t('totalCases', lang), value: cases.length, icon: Briefcase, color: 'bg-blue-500' },
-    { label: t('totalLetters', lang), value: items.length, icon: FileText, color: 'bg-indigo-500' },
-    { label: t('pendingReplies', lang), value: pending, icon: Clock, color: 'bg-amber-500' },
-    { label: t('overdueItems', lang), value: overdue, icon: AlertTriangle, color: 'bg-red-500' },
+    { label: t('totalCases', lang), value: cases.length, icon: Briefcase, color: 'bg-status-draft' },
+    { label: t('totalLetters', lang), value: items.length, icon: FileText, color: 'bg-status-closed' },
+    { label: t('pendingReplies', lang), value: pending, icon: Clock, color: 'bg-status-awaiting' },
+    { label: t('overdueItems', lang), value: overdue, icon: AlertTriangle, color: 'bg-clay-deep' },
   ]
 
   return (
@@ -91,10 +92,10 @@ export default function Dashboard({ cases, items, lang, onSync, syncing, onTabCh
         <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
           <h3 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-3">Quick Actions</h3>
           <div className="space-y-2">
-            <button onClick={() => onTabChange('cases')} className="w-full flex items-center gap-2 px-3 py-2 bg-legal-50 text-legal-700 rounded-lg hover:bg-legal-100 text-xs font-semibold transition-colors">
+            <button onClick={() => onTabChange('cases')} className="w-full flex items-center gap-2 px-3 py-2 bg-oat text-ink rounded-xs hover:bg-paper-2 text-xs font-semibold transition-colors">
               <RefreshCw className="w-3.5 h-3.5" /> {t('cases', lang)}
             </button>
-            <button onClick={() => onTabChange('correspondence')} className="w-full flex items-center gap-2 px-3 py-2 bg-blue-50 text-blue-700 rounded-lg hover:bg-blue-100 text-xs font-semibold transition-colors">
+            <button onClick={() => onTabChange('correspondence')} className="w-full flex items-center gap-2 px-3 py-2 bg-paper-2 text-ink rounded-xs hover:bg-oat text-xs font-semibold transition-colors">
               <FileText className="w-3.5 h-3.5" /> {t('correspondence', lang)}
             </button>
           </div>
@@ -103,37 +104,37 @@ export default function Dashboard({ cases, items, lang, onSync, syncing, onTabCh
 
       {/* Payment summary — only show if there are payment items */}
       {paymentItems.length > 0 && (
-        <div className="bg-white rounded-xl shadow-sm border border-red-100 p-5">
+        <div className="bg-white rounded-xl shadow-sm border border-rule p-5">
           <div className="flex items-center gap-2 mb-4">
-            <IndianRupee className="w-5 h-5 text-red-500" />
+            <IndianRupee className="w-5 h-5 text-clay" />
             <h2 className="font-semibold text-gray-700">
               {lang === 'hi' ? 'भुगतान सारांश' : 'Payment Summary'}
             </h2>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="bg-red-50 rounded-lg p-4">
-              <p className="text-xs text-red-600 font-medium mb-1">
+            <div className="bg-tint-awaiting rounded-xs p-4">
+              <p className="text-xs text-clay-deep font-medium mb-1">
                 {lang === 'hi' ? 'कुल लंबित राशि' : 'Total Pending'}
               </p>
-              <p className="text-xl font-bold text-red-700">₹{totalPending.toLocaleString('en-IN')}</p>
+              <p className="text-xl font-bold text-clay-deep">₹{totalPending.toLocaleString('en-IN')}</p>
             </div>
-            <div className="bg-orange-50 rounded-lg p-4">
-              <p className="text-xs text-orange-600 font-medium mb-1">
+            <div className="bg-oat rounded-xs p-4">
+              <p className="text-xs text-ink-2 font-medium mb-1">
                 {lang === 'hi' ? 'अनुमानित ब्याज' : 'Est. Interest'}
               </p>
-              <p className="text-xl font-bold text-orange-700">₹{totalInterest.toLocaleString('en-IN')}</p>
-              <p className="text-xs text-orange-500">@18% p.a.</p>
+              <p className="text-xl font-bold text-ink">₹{totalInterest.toLocaleString('en-IN')}</p>
+              <p className="text-xs text-ink-3">@18% p.a.</p>
             </div>
-            <div className="bg-amber-50 rounded-lg p-4">
+            <div className="bg-paper-2 rounded-xs p-4">
               <div className="flex items-center gap-1 mb-1">
-                <TrendingUp className="w-3 h-3 text-amber-600" />
-                <p className="text-xs text-amber-600 font-medium">
+                <TrendingUp className="w-3 h-3 text-ink-2" />
+                <p className="text-xs text-ink-2 font-medium">
                   {lang === 'hi' ? 'सबसे पुराना लंबित' : 'Oldest Pending'}
                 </p>
               </div>
-              <p className="text-xl font-bold text-amber-700">{daysSinceOldest} days</p>
+              <p className="text-xl font-bold text-ink">{daysSinceOldest} days</p>
               {oldestPending && (
-                <p className="text-xs text-amber-500">{format(new Date(oldestPending.date), 'dd MMM yyyy')}</p>
+                <p className="text-xs text-ink-3">{format(new Date(oldestPending.date), 'dd MMM yyyy')}</p>
               )}
             </div>
           </div>
@@ -197,7 +198,7 @@ export default function Dashboard({ cases, items, lang, onSync, syncing, onTabCh
                     <div className="flex items-center gap-2 mt-0.5">
                       <p className="text-xs text-gray-400">{format(new Date(item.date), 'dd MMM yyyy')}</p>
                       {item.referenceNumber && (
-                        <span className="text-xs text-legal-700 font-mono">#{item.referenceNumber}</span>
+                        <span className="text-xs text-ink-2 font-mono">#{item.referenceNumber}</span>
                       )}
                     </div>
                   </div>

@@ -80,7 +80,7 @@ export default function CaseManager({ cases, onAdd, onUpdate, onDelete, lang }: 
       <div className="flex justify-between items-center">
         <h2 className="text-lg font-semibold text-gray-700">{t('cases', lang)}</h2>
         <button onClick={() => { if (editingCase) cancelEdit(); else setShowForm(s => !s) }}
-          className="flex items-center gap-2 px-4 py-2 bg-legal-700 text-white rounded-lg hover:bg-legal-600 text-sm font-medium">
+          className="flex items-center gap-2 px-4 py-2 bg-clay text-white rounded-full hover:bg-clay-deep text-sm font-medium">
           <Plus className="w-4 h-4" /> {t('newCase', lang)}
         </button>
       </div>
@@ -188,8 +188,8 @@ export default function CaseManager({ cases, onAdd, onUpdate, onDelete, lang }: 
                   className="flex items-start gap-3 p-4 cursor-pointer hover:bg-gray-50 transition-colors"
                   onClick={() => setExpandedId(expanded ? null : c.id)}
                 >
-                  <div className="p-2 bg-legal-100 rounded-lg shrink-0">
-                    <Briefcase className="w-4 h-4 text-legal-700" />
+                  <div className="p-2 bg-oat rounded-xs shrink-0">
+                    <Briefcase className="w-4 h-4 text-ink-2" />
                   </div>
                   <div className="flex-1 min-w-0">
                     <h3 className="font-semibold text-gray-800 text-sm">

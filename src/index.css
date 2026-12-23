@@ -1,84 +1,276 @@
 @import "tailwindcss";
 @reference "tailwindcss";
 
+/* ─────────────────────────────────────────────────────────────────────────────
+   DESIGN.md token layer — Tailwind v4 @theme.
+   §2 colour · §3 type · §4 radius. Do not invent values; DESIGN.md is the
+   source of truth. tailwind.config.js mirrors this set for legacy tooling.
+   ───────────────────────────────────────────────────────────────────────────── */
 @theme {
-  --font-family-sans: 'Inter', 'Noto Sans Devanagari', sans-serif;
-  --font-family-devanagari: 'Noto Sans Devanagari', sans-serif;
-  
-  --color-legal-50: #f0f4ff;
-  --color-legal-100: #e0e9ff;
-  --color-legal-600: #2d4a8a;
-  --color-legal-700: #1e3570;
-  --color-legal-800: #152860;
-  --color-legal-900: #0d1b45;
+  /* §2 paper + ink + the single clay accent */
+  --color-paper: #fbfaf7;
+  --color-paper-2: #f4f1e8;
+  --color-oat: #e9e2d2;
+  --color-ink: #15140f;
+  --color-ink-2: #5a554a;
+  --color-ink-3: #8a8377;
+  --color-rule: #ded6c6;
+  --color-clay: #b04a2c;
+  --color-clay-deep: #8b3720;
+
+  /* §2 status family — muted, never traffic-light */
+  --color-status-draft: #8a8377;
+  --color-status-sent: #15140f;
+  --color-status-awaiting: #b04a2c;
+  --color-status-replied: #46664a;
+  --color-status-closed: #5a554a;
+  --color-tint-draft: #f4f1e8;
+  --color-tint-sent: #fbfaf7;
+  --color-tint-awaiting: #f9f1ed;
+  --color-tint-replied: #edf1ec;
+  --color-tint-closed: #f0ede6;
+
+  /* §3 font stacks */
+  --font-sans: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-serif: "DM Serif Display", "Source Serif 4", Georgia, "Times New Roman", serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-deva: "Noto Serif Devanagari", "Nirmala UI", Mangal, serif;
+
+  /* §4 radii — nothing between 3px and 999px */
+  --radius-xs: 2px;
+  --radius-sm: 3px;
+  --radius-full: 999px;
 }
 
 @layer base {
   body {
-    font-family: 'Inter', 'Noto Sans Devanagari', sans-serif;
-  }
-}
-
-@layer components {
-  .input-field {
-    @apply w-full px-3 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-legal-600 focus:border-transparent transition-all bg-white shadow-sm hover:border-gray-300;
-  }
-
-  .label {
-    @apply block text-[10px] uppercase tracking-wider font-bold text-gray-500 mb-1.5 ml-1;
-  }
-
-  .btn-primary {
-    @apply px-5 py-2.5 bg-legal-700 text-white rounded-xl hover:bg-legal-600 hover:shadow-lg hover:-translate-y-0.5 active:translate-y-0 text-sm font-semibold transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none shadow-md shadow-legal-900/20;
-  }
-
-  .btn-secondary {
-    @apply px-5 py-2.5 bg-white text-gray-700 border border-gray-200 rounded-xl hover:bg-gray-50 hover:border-gray-300 text-sm font-semibold transition-all shadow-sm active:bg-gray-100;
-  }
-
-  .btn-danger {
-    @apply px-5 py-2.5 bg-red-500 text-white rounded-xl hover:bg-red-600 text-sm font-semibold transition-all shadow-md shadow-red-900/10;
-  }
-
-  .action-btn {
-    @apply p-2 text-gray-400 hover:text-legal-700 hover:bg-legal-50 rounded-lg transition-all active:scale-95;
-  }
-
-  .glass-card {
-    @apply bg-white/80 backdrop-blur-md border border-white/20 shadow-xl rounded-2xl;
-  }
-
-  .font-devanagari {
-    font-family: 'Noto Sans Devanagari', sans-serif;
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 16.5px;
+    line-height: 1.62;
   }
 }
 
 /* ─────────────────────────────────────────────────────────────────────────────
-   DOCUMENT / PRINT LAYOUT
-   Ported from PWD-TOOLS-PRIYANKA-MONOREPO (artifacts/pwd-tools/src/index.css)
+   §5 Component styles
    ───────────────────────────────────────────────────────────────────────────── */
+@layer components {
+  /* Buttons — pills, no shadows, no gradients. 44px touch target in app views. */
+  .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 12px 22px;
+    min-height: 44px;
+    background: var(--color-clay);
+    color: #fff;
+    border: 1px solid transparent;
+    border-radius: var(--radius-full);
+    font-size: 14.5px;
+    transition: background-color .15s ease;
+  }
+  .btn-primary:hover { background: var(--color-clay-deep); }
 
-/* A4 page wrapper — used in live previews (DraftModal, template previews) */
-@media screen {
-  .a4-page {
-    width: 210mm;
-    min-height: 297mm;
-    padding: 15mm;
-    background: white;
-    margin: 0 auto;
-    box-shadow: 0 10px 30px -6px rgb(0 0 0 / 0.18), 0 4px 8px -4px rgb(0 0 0 / 0.10);
-    color: black;
+  /* Ghost — quiet secondary action */
+  .btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 12px 22px;
+    min-height: 44px;
+    background: transparent;
+    color: var(--color-ink);
+    border: 1px solid var(--color-rule);
+    border-radius: var(--radius-full);
+    font-size: 14.5px;
+    transition: background-color .15s ease;
+  }
+  .btn-secondary:hover { background: var(--color-paper-2); }
+
+  /* Destructive / escalated — the deep clay, never red */
+  .btn-danger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 18px;
+    min-height: 44px;
+    background: var(--color-clay-deep);
+    color: #fff;
+    border: 1px solid transparent;
+    border-radius: var(--radius-full);
+    font-size: 14.5px;
+    transition: background-color .15s ease;
+  }
+  .btn-danger:hover { background: var(--color-clay); }
+
+  .btn-small {
+    padding: 10px 18px;
+    font-size: 13.5px;
+  }
+
+  /* Icon-only row action */
+  .action-btn {
+    padding: 8px;
+    color: var(--color-ink-3);
+    border-radius: var(--radius-full);
+    transition: color .15s ease, background-color .15s ease;
+  }
+  .action-btn:hover {
+    color: var(--color-clay);
+    background: var(--color-paper-2);
+  }
+
+  /* Inputs — hairline outline, clay outline focus, never a glow */
+  .input-field {
+    width: 100%;
+    padding: 12px 14px;
+    background: var(--color-paper);
+    border: 1px solid var(--color-rule);
+    border-radius: var(--radius-xs);
+    color: var(--color-ink);
+    font-size: 16.5px;
+    transition: border-color .15s ease;
+  }
+  .input-field:hover { border-color: var(--color-ink-3); }
+  .input-field:focus {
+    outline: 2px solid var(--color-clay);
+    outline-offset: 2px;
+    border-color: var(--color-rule);
+  }
+
+  /* Label / eyebrow — the clerk's margin note */
+  .label,
+  .eyebrow {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.16em;
+    color: var(--color-ink-2);
+  }
+  .label { margin: 0 0 6px 4px; }
+
+  /* Pills / tags — oat fill, mono caps */
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 13px;
+    background: var(--color-oat);
+    color: #4b4232;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    border-radius: var(--radius-full);
+  }
+
+  /* Status chips — §2 tint fill + status-coloured text and border */
+  .status-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border: 1px solid currentcolor;
+    border-radius: var(--radius-full);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  .status-chip[data-status="draft"]    { color: var(--color-status-draft);    background: var(--color-tint-draft); }
+  .status-chip[data-status="sent"]     { color: var(--color-status-sent);     background: var(--color-tint-sent); }
+  .status-chip[data-status="awaiting"]  { color: var(--color-status-awaiting); background: var(--color-tint-awaiting); }
+  .status-chip[data-status="replied"]   { color: var(--color-status-replied);  background: var(--color-tint-replied); }
+  .status-chip[data-status="closed"]   { color: var(--color-status-closed);   background: var(--color-tint-closed); }
+
+  /* Spec table — hairline rows, no vertical borders */
+  .spec-table th {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: var(--color-ink-3);
+    border-bottom: 1px solid var(--color-ink);
+    text-align: left;
+    padding: 8px 12px 6px 0;
+  }
+  .spec-table td {
+    padding: 14px 0;
+    border-bottom: 1px solid var(--color-rule);
+    color: var(--color-ink);
+    vertical-align: top;
+  }
+  .spec-table td.spec-value {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    color: #463e2e;
+  }
+
+  /* Terminal block on the inverted band — the only dark surface */
+  .terminal {
+    background: #0e0d09;
+    border: 1px solid #2a271f;
+    border-radius: var(--radius-sm);
+    color: #dcd5c2;
+    font-family: var(--font-mono);
+    font-size: 13.2px;
+    line-height: 1.95;
+  }
+  .terminal .term-comment { color: #7c7462; }
+  .terminal .term-command { color: #e0a08b; }
+
+  /* Inverted band — one per page (quickstart) */
+  .inverted-band {
+    background: var(--color-ink);
+    color: #f2eee4;
+  }
+  .inverted-band .caption { color: #a79e8c; }
+  .inverted-band hr, .inverted-band .divider { border-color: #2a271f; }
+
+  /* Devanagari — §3: +8% size, 1.6 leading, never uppercase or tracked */
+  .font-deva,
+  .font-devanagari {
+    font-family: var(--font-deva);
+    font-size: 1.08em;
+    line-height: 1.6;
+    text-transform: none;
+    letter-spacing: normal;
   }
 }
 
-/* Global @page rule — A4 portrait, 15mm margins, no browser header/footer injection */
+/* ─────────────────────────────────────────────────────────────────────────────
+   DOCUMENT / PRINT LAYOUT — §6 contract (DESIGN.md → Document Output Standards)
+   Screen preview and print share these rules so the preview is WYSIWYG.
+   Standalone print documents (Print window, Word export) carry the same
+   .lcm-* contract via src/lib/printStandards.ts.
+   ───────────────────────────────────────────────────────────────────────────── */
+
+/* Screen-only A4 sheet simulation. Padding mirrors the §6 page margins
+   (0.748in sides/top, 0.590in bottom) so on-screen == printed.
+   This sheet carries the single permitted shadow (§4). */
+@media screen {
+  .a4-page,
+  .lcm-sheet {
+    width: 210mm;
+    min-height: 297mm;
+    padding: 0.748in 0.748in 0.590in 0.748in;
+    background: #fff;
+    margin: 0 auto;
+    box-shadow: 0 1px 0 #ded6c6, 0 24px 48px -34px rgba(30, 24, 12, .45);
+    color: #000;
+  }
+}
+
+/* Print layer — @page owns the margins; sheet padding collapses to zero,
+   avoiding the double-margin error. */
 @media print {
   @page {
     size: A4 portrait;
-    margin-top: 15mm;
-    margin-bottom: 15mm;
-    margin-left: 15mm;
-    margin-right: 15mm;
+    margin: 0.748in 0.748in 0.590in 0.748in;
     marks: none;
   }
 
@@ -87,18 +279,37 @@
     background: transparent !important;
     padding: 0 !important;
     margin: 0 !important;
-    color: black !important;
+    color: #000 !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
   }
 
   /* Hide form panels, toolbars, nav when printing */
-  .hide-on-print {
-    display: none !important;
+  .hide-on-print { display: none !important; }
+
+  /* §8 print: chrome hides — nav, CTAs, inverted band, terminal */
+  nav,
+  header,
+  .btn-primary,
+  .btn-secondary,
+  .btn-danger,
+  .btn-small,
+  .action-btn,
+  .inverted-band,
+  .terminal,
+  .pill { display: none !important; }
+
+  /* §6 print: black text only, no rules, no shadows */
+  body * {
+    box-shadow: none !important;
+    text-shadow: none !important;
   }
+  hr { display: none !important; }
+  a { color: #000 !important; text-decoration: none !important; }
 
   /* A4 page resets for print — remove shadows/padding added for screen */
-  .a4-page {
+  .a4-page,
+  .lcm-sheet {
     width: auto !important;
     height: auto !important;
     min-height: 0 !important;
@@ -106,54 +317,125 @@
     margin: 0 !important;
     box-shadow: none !important;
     background: transparent !important;
-    color: black !important;
+    color: #000 !important;
   }
 }
 
-/* ── Document-specific font and colour helpers ────────────────────────────── */
+/* ── §6 document contract (.lcm-*) — applies on screen previews and print ──── */
 
-/* Force Arial for all official document output (matches monorepo contractor-output) */
-.doc-font {
-  font-family: Arial, Helvetica, sans-serif !important;
-  color: black !important;
+/* Hindi documents use Mangal (office/printer standard); Nirmala UI and
+   Noto Sans Devanagari are non-Windows fallbacks only. */
+.lcm-deva {
+  font-family: Mangal, "Nirmala UI", "Noto Sans Devanagari", serif !important;
+  color: #000 !important;
 }
 
-/* Force Mangal/Noto for Hindi official documents */
-.doc-font-hindi {
-  font-family: 'Mangal', 'Noto Sans Devanagari', 'Nirmala UI', 'Arial Unicode MS', sans-serif !important;
-  color: black !important;
+/* Document root: 12pt body, exact 15pt leading (§6 190500 EMU), black text */
+.lcm-doc {
+  font-size: 12pt;
+  line-height: 15pt;
+  color: #000;
+  margin: 0;
 }
 
-/* Black borders for official tables */
-.doc-border-black {
-  border-color: black !important;
+.lcm-doc p,
+.lcm-doc h1,
+.lcm-doc h2,
+.lcm-doc h3,
+.lcm-doc div,
+.lcm-doc pre,
+.lcm-doc table {
+  margin: 0;
+  padding: 0;
 }
 
-/* Grey header cells in official tables */
-.doc-bg-gray {
-  background-color: #e8e8e8 !important;
+/* Zero vertical space between paragraphs — single spacing */
+.lcm-doc p + p {
+  margin: 0;
 }
 
-/* ── contractor-output ────────────────────────────────────────────────────────
-   Collapses all margins for pixel-perfect print fidelity.
-   Apply to the root element of any document preview or generated output.  */
-.contractor-output,
-.contractor-output * {
-  line-height: 1 !important;
+/* Date / reference lines: exact 14pt leading (§6 177800 EMU) */
+.lcm-date,
+.lcm-ref {
+  line-height: 14pt;
 }
 
-.contractor-output p,
-.contractor-output h1,
-.contractor-output h2,
-.contractor-output h3,
-.contractor-output div,
-.contractor-output table {
-  margin-top: 0 !important;
-  margin-bottom: 0 !important;
+/* Addressee block — sub-lines carry the §6 0.315" indent under सेवा में, */
+.lcm-addr {
+  margin: 0;
 }
 
-/* Suppress any injected header/footer elements inside document output */
-.contractor-output header,
-.contractor-output footer {
-  display: none !important;
+.lcm-addr-sub {
+  margin-left: 0.315in;
+}
+
+/* Headings: clean bold only — §6 prohibits underlines and decorative rules */
+.lcm-heading {
+  font-size: 12pt;
+  font-weight: bold;
+}
+
+.lcm-body {
+  white-space: pre-wrap;
+  text-align: justify;
+}
+
+/* Tables: 10pt cells; borders off by default and on (.lcm-ruled) only where
+   the letter format requires them. The #D9E1F2 thead fill is DOCX-only. */
+.lcm-table {
+  font-size: 10pt;
+  border-collapse: collapse;
+}
+
+.lcm-table th,
+.lcm-table td {
+  font-size: 10pt;
+  border: none;
+  padding: 1pt 4pt;
+}
+
+.lcm-table.lcm-ruled th,
+.lcm-table.lcm-ruled td {
+  border: 0.5pt solid #000;
+}
+
+/* Signature block — the signature line is the one permitted horizontal rule */
+.lcm-sign {
+  text-align: right;
+  margin-top: 24pt;
+  page-break-inside: avoid;
+}
+
+.lcm-sign-space {
+  height: 36pt;
+}
+
+.lcm-sign .lcm-sign-line {
+  display: inline-block;
+  min-width: 2.2in;
+  height: 0;
+  border-bottom: 0.5pt solid #000;
+}
+
+.lcm-sign .sig-name {
+  font-weight: bold;
+}
+
+/* प्रतिलिपि / CC: bold heading, no border (§6 prohibits the rule) */
+.lcm-cc {
+  margin-top: 16pt;
+  font-weight: bold;
+}
+
+/* Forced page break (e.g. before अनुलग्नक) */
+.lcm-page-break {
+  page-break-after: always;
+  height: 0;
+}
+
+/* §6 Hindi footer exception — centred page number, Word export only.
+   Browsers never render .lcm-footer (it ships inside an MSO conditional). */
+.lcm-footer {
+  text-align: center;
+  margin: 0;
 }

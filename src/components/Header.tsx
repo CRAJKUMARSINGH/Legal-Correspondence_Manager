@@ -23,7 +23,7 @@ export default function Header({ lang, onToggleLang, onOpenSettings, activeTab, 
     : 'Sync from Luminaire Docs'
 
   return (
-    <header className="bg-legal-800 text-white shadow-lg">
+    <header className="bg-ink text-paper">
       <div className="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
         <div className="flex items-center gap-3">
           <Scale className="w-7 h-7 text-amber-400" />
@@ -50,7 +50,7 @@ export default function Header({ lang, onToggleLang, onOpenSettings, activeTab, 
           </button>
           <button
             onClick={onToggleLang}
-            className="flex items-center gap-1 px-3 py-1.5 rounded-md bg-legal-700 hover:bg-legal-600 text-sm font-medium transition-colors"
+            className="flex items-center gap-1 px-3 py-1.5 rounded-md bg-clay hover:bg-clay-deep text-sm font-medium transition-colors"
             title={t('language', lang)}
           >
             <Globe className="w-4 h-4" />
@@ -58,7 +58,7 @@ export default function Header({ lang, onToggleLang, onOpenSettings, activeTab, 
           </button>
           <button
             onClick={onOpenSettings}
-            className="p-2 rounded-md bg-legal-700 hover:bg-legal-600 transition-colors"
+            className="p-2 rounded-md bg-clay hover:bg-clay-deep transition-colors"
             title={t('settings', lang)}
           >
             <Settings className="w-4 h-4" />
@@ -73,8 +73,8 @@ export default function Header({ lang, onToggleLang, onOpenSettings, activeTab, 
             aria-current={activeTab === tab ? 'page' : undefined}
             className={`px-4 py-2 text-sm font-medium rounded-t-md transition-colors capitalize ${
               activeTab === tab
-                ? 'bg-white text-legal-800'
-                : 'text-blue-200 hover:text-white hover:bg-legal-700'
+                ? 'bg-paper text-ink'
+                : 'text-ink-3 hover:text-paper hover:bg-paper-2'
             }`}
           >
             {t(tab, lang)}

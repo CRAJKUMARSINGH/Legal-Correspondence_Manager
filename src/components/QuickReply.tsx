@@ -57,7 +57,7 @@ export default function QuickReply({ parent, lang, onSave, onClose }: Omit<Props
 
         <div className="flex-1 overflow-y-auto p-4 space-y-3">
           {/* Thread context */}
-          <div className="bg-gray-50 rounded-lg p-3 border-l-4 border-legal-600">
+          <div className="bg-paper-2 rounded-xs p-3 border-l-4 border-clay">
             <p className="text-xs text-gray-500 font-medium mb-1">{hi ? 'मूल पत्र' : 'Original letter'} — {parent.date}</p>
             <p className="text-xs text-gray-600 line-clamp-3 whitespace-pre-wrap">{parent.body || parent.body_hi}</p>
           </div>

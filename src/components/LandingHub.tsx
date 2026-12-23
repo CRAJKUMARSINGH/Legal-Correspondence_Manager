@@ -159,7 +159,7 @@ function PdfPreviewModal({ onClose, lang }: { onClose: () => void; lang: Lang })
     >
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-5xl max-h-[96vh] flex flex-col overflow-hidden">
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-3 bg-legal-800 rounded-t-2xl shrink-0">
+        <div className="flex items-center justify-between px-5 py-3 bg-ink rounded-t-sm shrink-0">
           <div className="flex items-center gap-2 text-white min-w-0">
             <Eye className="w-5 h-5 text-amber-400 shrink-0" />
             <span className="font-bold text-sm truncate">
@@ -208,7 +208,7 @@ function PdfPreviewModal({ onClose, lang }: { onClose: () => void; lang: Lang })
           {!pdfUrl ? (
             <div
               className={`h-full min-h-96 flex flex-col items-center justify-center m-4 rounded-xl border-2 border-dashed transition-all cursor-pointer
-                ${dragging ? 'border-legal-500 bg-legal-50 scale-[1.01]' : 'border-gray-200 hover:border-legal-400 hover:bg-gray-50'}`}
+                  ${dragging ? 'border-clay bg-paper-2 scale-[1.01]' : 'border-rule hover:border-clay hover:bg-paper-2'}`}
               onDrop={onDrop}
               onDragOver={e => { e.preventDefault(); setDragging(true) }}
               onDragLeave={() => setDragging(false)}
@@ -223,7 +223,7 @@ function PdfPreviewModal({ onClose, lang }: { onClose: () => void; lang: Lang })
               <p className="text-sm text-gray-400 mb-6">
                 {lang === 'hi' ? 'A4 · ISO 32000 · अधिकतम 50MB' : 'A4 · ISO 32000 · Max 50 MB'}
               </p>
-              <button className="px-6 py-2.5 bg-legal-700 hover:bg-legal-600 text-white rounded-xl text-sm font-semibold transition-colors shadow-md">
+              <button className="px-6 py-2.5 bg-clay hover:bg-clay-deep text-white rounded-full text-sm font-semibold transition-colors">
                 {lang === 'hi' ? 'फ़ाइल चुनें' : 'Choose File'}
               </button>
               <input ref={fileRef} type="file" accept=".pdf,application/pdf" className="hidden"
@@ -393,10 +393,10 @@ function UploadZone({ onImported, lang }: { onImported: () => void; lang: Lang }
   }, [lang])
 
   const borderCls = dragging
-    ? 'border-legal-500 bg-legal-50 scale-[1.01]'
+    ? 'border-clay bg-paper-2 scale-[1.01]'
     : status === 'success' ? 'border-green-400 bg-green-50'
     : status === 'error'   ? 'border-red-400 bg-red-50'
-    : 'border-gray-200 hover:border-legal-400 hover:bg-gray-50'
+    : 'border-rule hover:border-clay hover:bg-paper-2'
 
   return (
     <div
@@ -425,7 +425,7 @@ function UploadZone({ onImported, lang }: { onImported: () => void; lang: Lang }
       )}
       {status === 'processing' && (
         <div className="py-2">
-          <RefreshCw className="w-8 h-8 text-legal-600 mx-auto mb-2 animate-spin" />
+          <RefreshCw className="w-8 h-8 text-ink-3 mx-auto mb-2 animate-spin" />
           <p className="text-sm text-gray-600 font-medium">{msg}</p>
         </div>
       )}
@@ -568,7 +568,7 @@ function MatterCard({
 
           <button
             onClick={e => { e.stopPropagation(); onView() }}
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-legal-700 hover:text-legal-600 transition-colors"
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-ink hover:text-clay transition-colors"
           >
             {lang === 'hi' ? 'पत्राचार देखें' : 'View correspondence'}
             <ArrowRight className="w-3 h-3" />
@@ -648,17 +648,17 @@ export default function LandingHub({
   const pendingMatterCount = MATTERS.filter(m => m.status === 'pending' || m.status === 'stalled').length
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-legal-900 via-legal-800 to-legal-700">
+    <div className="min-h-screen bg-ink">
 
       {/* ═══════════════════════════════════════════════════════════════════
           TOP NAV BAR
       ═══════════════════════════════════════════════════════════════════ */}
-      <nav className="sticky top-0 z-30 bg-legal-900/80 backdrop-blur-md border-b border-white/10">
+      <nav className="sticky top-0 z-30 bg-ink border-b border-white/10">
         <div className="max-w-7xl mx-auto px-4 h-14 flex items-center justify-between gap-3">
           {/* Brand */}
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-8 h-8 bg-amber-400 rounded-lg flex items-center justify-center shrink-0">
-              <Scale className="w-4.5 h-4.5 text-legal-900" style={{ width: 18, height: 18 }} />
+              <Scale className="w-4.5 h-4.5 text-paper" style={{ width: 18, height: 18 }} />
             </div>
             <div className="hidden sm:block min-w-0">
               <p className="text-white text-sm font-black leading-tight truncate">
@@ -1061,14 +1061,14 @@ export default function LandingHub({
                       <button
                         key={item.id}
                         onClick={() => onTabChange('correspondence')}
-                        className="w-full flex items-start gap-2.5 p-2.5 rounded-xl bg-gray-50 hover:bg-legal-50 hover:border-legal-100 border border-transparent transition-all text-left group"
+                        className="w-full flex items-start gap-2.5 p-2.5 rounded-xl bg-paper-2 hover:bg-oat hover:border-clay border border-transparent transition-all text-left group"
                       >
                         <div className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 mt-0.5
                           ${isOvd ? 'bg-red-100' : 'bg-gray-100'}`}>
                           <FileText className={`w-3.5 h-3.5 ${isOvd ? 'text-red-500' : 'text-gray-400'}`} />
                         </div>
                         <div className="flex-1 min-w-0">
-                          <p className="text-xs font-bold text-gray-800 truncate group-hover:text-legal-700">
+                          <p className="text-xs font-bold text-gray-800 truncate group-hover:text-ink">
                             {item.subject}
                           </p>
                           <p className="text-xs text-gray-400 truncate">
@@ -1086,7 +1086,7 @@ export default function LandingHub({
 
               <button
                 onClick={() => onTabChange('correspondence')}
-                className="mt-3 w-full flex items-center justify-center gap-1.5 py-2.5 text-xs font-bold text-legal-700 hover:text-legal-600 border border-legal-100 hover:border-legal-200 rounded-xl hover:bg-legal-50 transition-all"
+                className="mt-3 w-full flex items-center justify-center gap-1.5 py-2.5 text-xs font-bold text-ink hover:text-clay border border-rule hover:border-clay rounded-xl hover:bg-paper-2 transition-all"
               >
                 {lang === 'hi' ? 'सभी पत्र देखें' : 'View all correspondence'}
                 <ArrowRight className="w-3 h-3" />
@@ -1104,7 +1104,7 @@ export default function LandingHub({
                   { icon: Briefcase,  label_en: 'Cases',          label_hi: 'मामले',      tab: 'cases' as const,          color: 'bg-blue-50 text-blue-700 border-blue-100 hover:bg-blue-100' },
                   { icon: FileText,   label_en: 'Correspondence', label_hi: 'पत्राचार',   tab: 'correspondence' as const,  color: 'bg-indigo-50 text-indigo-700 border-indigo-100 hover:bg-indigo-100' },
                   { icon: BookOpen,   label_en: 'Timeline',       label_hi: 'समयरेखा',    tab: 'timeline' as const,        color: 'bg-teal-50 text-teal-700 border-teal-100 hover:bg-teal-100' },
-                  { icon: TrendingUp, label_en: 'Dashboard',      label_hi: 'डैशबोर्ड',   tab: 'dashboard' as const,       color: 'bg-legal-50 text-legal-700 border-legal-100 hover:bg-legal-100' },
+                  { icon: TrendingUp, label_en: 'Dashboard',      label_hi: 'डैशबोर्ड',   tab: 'dashboard' as const,       color: 'bg-oat text-ink border-rule hover:bg-paper-2' },
                 ].map(f => (
                   <button
                     key={f.tab}
@@ -1146,7 +1146,7 @@ export default function LandingHub({
       <section className="max-w-7xl mx-auto px-4 pb-6">
         <div className="bg-white/95 backdrop-blur-sm rounded-2xl shadow-xl p-5 border border-white/20">
           <div className="flex items-center gap-2 mb-4">
-            <Shield className="w-4 h-4 text-legal-700" />
+            <Shield className="w-4 h-4 text-ink-2" />
             <h3 className="text-xs font-black text-gray-500 uppercase tracking-widest">
               {lang === 'hi' ? 'अनुपालन मानक' : 'Compliance Standards'}
             </h3>
@@ -1178,7 +1178,7 @@ export default function LandingHub({
         <div className="text-center space-y-1">
           <div className="flex items-center justify-center gap-2 mb-2">
             <div className="w-6 h-6 bg-amber-400 rounded-lg flex items-center justify-center">
-              <Scale className="w-3.5 h-3.5 text-legal-900" />
+              <Scale className="w-3.5 h-3.5 text-paper" />
             </div>
             <span className="text-white/60 text-xs font-bold">Legal Correspondence Manager</span>
           </div>

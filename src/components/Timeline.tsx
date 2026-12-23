@@ -11,25 +11,26 @@ interface Props {
 }
 
 const typeIcons: Record<string, string> = {
-  notice: '📋',
-  reminder: '🔔',
-  payment_demand: '💰',
-  escalation: '⬆️',
-  reply: '↩️',
-  response: '↩️',
-  order: '📜',
-  complaint: '⚠️',
-  other: '📄',
+  notice: 'NOTICE',
+  reminder: 'REMINDER',
+  payment_demand: 'DEMAND',
+  escalation: 'ESCALATE',
+  reply: 'REPLY',
+  response: 'RESPONSE',
+  order: 'ORDER',
+  complaint: 'COMPLAINT',
+  other: 'DOC',
 }
 
+// §2 status colours — muted, never traffic-light.
 const statusDot: Record<string, string> = {
-  sent: 'bg-blue-400',
-  pending_reply: 'bg-yellow-400',
-  replied: 'bg-green-400',
-  escalated: 'bg-purple-400',
-  resolved: 'bg-gray-400',
-  overdue: 'bg-red-500',
-  draft: 'bg-slate-300',
+  sent: 'bg-status-sent',
+  pending_reply: 'bg-status-awaiting',
+  replied: 'bg-status-replied',
+  escalated: 'bg-clay-deep',
+  resolved: 'bg-status-closed',
+  overdue: 'bg-status-awaiting',
+  draft: 'bg-status-draft',
 }
 
 export default function Timeline({ items, cases, lang }: Props) {
@@ -59,7 +60,7 @@ export default function Timeline({ items, cases, lang }: Props) {
         return (
           <div key={caseId} className="bg-white rounded-xl border border-gray-200 shadow-sm p-5">
             <div className="flex flex-wrap items-center justify-between gap-2 mb-4 pb-2 border-b">
-              <h3 className="font-semibold text-legal-700">
+              <h3 className="font-serif text-ink">
                 {title}
                 {caseInfo?.contractNo && <span className="text-xs text-gray-500 ml-2">({caseInfo.contractNo})</span>}
               </h3>
@@ -81,14 +82,14 @@ export default function Timeline({ items, cases, lang }: Props) {
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2 flex-wrap">
-                            <span className="text-base">{typeIcons[item.type]}</span>
+            <span className="font-mono text-[9.5px] uppercase tracking-[0.14em] text-ink-3 border border-rule rounded-full px-2 py-0.5">{typeIcons[item.type]}</span>
                             <span className="font-medium text-sm text-gray-800 truncate">
                               {lang === 'hi' && item.subject_hi ? item.subject_hi : item.subject}
                             </span>
                           </div>
                           <p className="text-xs text-gray-500 mt-0.5">{item.from} → {item.to}</p>
                           {item.amount && <p className="text-xs text-red-600 font-medium">₹{item.amount.toLocaleString('en-IN')}</p>}
-                          {item.referenceNumber && <p className="text-xs text-legal-700 font-mono">#{item.referenceNumber}</p>}
+                          {item.referenceNumber && <p className="text-xs text-ink-2 font-mono">#{item.referenceNumber}</p>}
                         </div>
                         <div className="text-right shrink-0">
                           <p className="text-xs text-gray-400">{format(new Date(item.date), 'dd MMM yy')}</p>

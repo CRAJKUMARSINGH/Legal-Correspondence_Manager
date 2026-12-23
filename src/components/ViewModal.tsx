@@ -3,6 +3,7 @@ import { useState } from 'react'
 import type { Correspondence, Case, Lang } from '../types'
 import { t } from '../i18n'
 import { format } from 'date-fns'
+import { buildLetterHtml, renderBodyParagraphs } from '../lib/printStandards'
 
 interface Props {
   item: Correspondence
@@ -10,10 +11,6 @@ interface Props {
   parentItem?: Correspondence
   lang: Lang
   onClose: () => void
-}
-
-function escapeHtml(value: string) {
-  return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 }
 
 export default function ViewModal({ item, caseInfo, parentItem, lang, onClose }: Props) {
@@ -32,39 +29,28 @@ export default function ViewModal({ item, caseInfo, parentItem, lang, onClose }:
   }
 
   const handlePrint = () => {
-    const refLine = item.referenceNumber ? `<p class="meta">Ref. No.: ${escapeHtml(item.referenceNumber)}</p>` : ''
-    const caseRef = caseInfo ? `<p class="meta">${escapeHtml(caseInfo.title)}${caseInfo.contractNo ? ` | ${escapeHtml(caseInfo.contractNo)}` : ''}</p>` : ''
+    // §6 letter document: date/reference lines, सेवा में addressee block,
+    // bold विषय heading, body paragraphs, signature block, प्रतिलिपि line.
+    // App metadata (case ref, amounts) stays on screen — it is not letter content.
+    const isHindi = viewLang === 'hi'
+    const label = isHindi
+      ? { date: 'दिनांक', ref: 'संदर्भ', subject: 'विषय', cc: 'प्रतिलिपि' }
+      : { date: 'Date', ref: 'Ref', subject: 'Subject', cc: 'CC' }
+    const addresseeLines = (item.to ?? '').split(/\r?\n/).map(l => l.trim()).filter(Boolean)
+    const html = buildLetterHtml({
+      title: subject,
+      isHindi,
+      dateLine: `${label.date}: ${format(new Date(item.date), 'dd MMMM yyyy')}`,
+      refLine: item.referenceNumber ? `${label.ref}: ${item.referenceNumber}` : undefined,
+      addresseeLines,
+      subjectLine: `${label.subject}: ${subject}`,
+      bodyHtml: renderBodyParagraphs(body ?? ''),
+      signatureName: item.from,
+      ccLine: item.cc?.length ? `${label.cc}: ${item.cc.join(', ')}` : undefined,
+    })
     const win = window.open('', '_blank')
     if (!win) return
-    win.document.write(`
-      <!DOCTYPE html><html><head>
-      <meta charset="UTF-8">
-      <title>${escapeHtml(subject)}</title>
-      <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari&display=swap" rel="stylesheet">
-      <style>
-        @page { size: A4 portrait; margin: 20mm 25mm 20mm 30mm; marks: none; }
-        body { font-family: 'Times New Roman', 'Noto Sans Devanagari', serif; margin: 0; padding: 0; color: #000; line-height: 1.5; }
-        .header { padding-bottom: 0; margin-bottom: 0; }
-        .meta { font-size: 13px; margin: 0; }
-        h2 { text-align: center; text-decoration: underline; font-size: 15px; margin: 0; }
-        pre { font-family: inherit; white-space: pre-wrap; font-size: 14px; margin: 0; }
-        .devanagari { font-family: 'Noto Sans Devanagari', sans-serif; }
-        @media print { body { margin: 0; } }
-      </style>
-      </head><body>
-      <div class="header">
-        ${caseRef}
-        ${refLine}
-        <p class="meta"><strong>Date:</strong> ${format(new Date(item.date), 'dd MMMM yyyy')}</p>
-        <p class="meta"><strong>From:</strong> ${escapeHtml(item.from)}</p>
-        <p class="meta"><strong>To:</strong> ${escapeHtml(item.to)}</p>
-        ${item.cc?.length ? `<p class="meta"><strong>CC:</strong> ${escapeHtml(item.cc.join(', '))}</p>` : ''}
-        ${item.amount ? `<p class="meta"><strong>Amount:</strong> ₹${item.amount.toLocaleString('en-IN')}</p>` : ''}
-      </div>
-      <h2>${escapeHtml(subject)}</h2>
-      <pre class="${viewLang === 'hi' ? 'devanagari' : ''}">${escapeHtml(body)}</pre>
-      </body></html>
-    `)
+    win.document.write(html)
     win.document.close()
     win.focus()
     setTimeout(() => win.print(), 500)
@@ -105,7 +91,7 @@ export default function ViewModal({ item, caseInfo, parentItem, lang, onClose }:
               {copied ? <Check className="w-3 h-3 text-green-500" /> : <Copy className="w-3 h-3" />}
               {copied ? t('copied', lang) : t('copy', lang)}
             </button>
-            <button onClick={handlePrint} className="flex items-center gap-1 text-xs px-3 py-1 bg-legal-700 text-white rounded-full hover:bg-legal-600">
+            <button onClick={handlePrint} className="flex items-center gap-1 text-xs px-3 py-1 bg-clay text-white rounded-full hover:bg-clay-deep">
               <Printer className="w-3 h-3" />
               Print
             </button>
@@ -137,7 +123,7 @@ export default function ViewModal({ item, caseInfo, parentItem, lang, onClose }:
               <p className="text-xs text-gray-400">{t('caseRef', lang)}: {caseInfo.title}{caseInfo.contractNo ? ` | ${caseInfo.contractNo}` : ''}</p>
             )}
             {item.referenceNumber && (
-              <p className="text-xs font-semibold text-legal-700">{t('referenceNo', lang)}: {item.referenceNumber}</p>
+              <p className="text-xs font-semibold text-ink">{t('referenceNo', lang)}: {item.referenceNumber}</p>
             )}
             <p className="text-sm text-gray-600"><span className="font-medium">{t('date', lang)}:</span> {format(new Date(item.date), 'dd MMMM yyyy')}</p>
             <p className="text-sm text-gray-600"><span className="font-medium">{t('from', lang)}:</span> {item.from}</p>
@@ -156,7 +142,7 @@ export default function ViewModal({ item, caseInfo, parentItem, lang, onClose }:
           </h3>
 
           {/* Body */}
-          <div className={`text-sm text-gray-700 leading-relaxed whitespace-pre-wrap ${viewLang === 'hi' ? 'font-devanagari text-base' : ''}`}>
+          <div className={`text-sm text-gray-700 leading-relaxed whitespace-pre-wrap ${viewLang === 'hi' ? 'font-devanagari' : ''}`}>
             {body || <span className="text-gray-400 italic">No content</span>}
           </div>
 

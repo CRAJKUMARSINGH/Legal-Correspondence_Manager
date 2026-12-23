@@ -4,6 +4,7 @@ import type { Correspondence, Case, Lang, DraftRequest } from '../types'
 import { t } from '../i18n'
 import { generateDraft, paymentDetails, type DraftResult } from '../lib/aiDraft'
 import type { NotifyOptions } from '../hooks/useOutputNotification'
+import { buildLetterHtml, renderLetterBlocks } from '../lib/printStandards'
 
 interface Props {
   type: DraftRequest['type']
@@ -114,130 +115,14 @@ export default function DraftModal({ type, correspondence, letterChain, caseInfo
     setTimeout(() => setCopied(false), 2000)
   }
 
-  // Builds a standalone A4 HTML document matching monorepo print standards
-  const buildPrintHtml = (content: string, isHindi: boolean): string => {
-    const fontFamily = isHindi
-      ? "'Mangal', 'Noto Sans Devanagari', 'Nirmala UI', 'Arial Unicode MS', sans-serif"
-      : "'Times New Roman', 'Georgia', serif"
-    const escaped = content.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-    return `<!DOCTYPE html>
-<html lang="${isHindi ? 'hi' : 'en'}"
-      xmlns:o="urn:schemas-microsoft-com:office:office"
-      xmlns:w="urn:schemas-microsoft-com:office:word"
-      xmlns="http://www.w3.org/TR/REC-html40">
-<head>
-<meta charset="UTF-8"/>
-<title>Legal Letter — PWD District Div-II Udaipur</title>
-<!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom></w:WordDocument></xml><![endif]-->
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;700&display=swap" rel="stylesheet">
-<style>
-  @page {
-    size: A4 portrait;
-    margin-top: 15mm;
-    margin-bottom: 15mm;
-    margin-left: 30mm;   /* wider left — official doc standard */
-    margin-right: 20mm;
-    marks: none;
-  }
-  *, *::before, *::after { box-sizing: border-box; }
-  body {
-    font-family: ${fontFamily};
-    font-size: 13pt;
-    line-height: 1.9;
-    color: #000;
-    margin: 0;
-    padding: 0;
-    background: #fff;
-    -webkit-print-color-adjust: exact;
-    print-color-adjust: exact;
-  }
-  .wrap {
-    max-width: 165mm;
-    margin: 0 auto;
-  }
-  /* Office header — centred, bold */
-  .office-header {
-    text-align: center;
-    margin-bottom: 18px;
-    border-bottom: 2px solid #003580;
-    padding-bottom: 10px;
-  }
-  .office-header .office-name {
-    font-size: 14pt;
-    font-weight: bold;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    color: #003580;
-  }
-  .office-header .dept-name {
-    font-size: 12pt;
-    font-weight: bold;
-    margin-top: 3px;
-    color: #003580;
-  }
-  /* क्रमांक / दिनांक row */
-  .ref-date-row {
-    display: flex;
-    justify-content: space-between;
-    margin-bottom: 16px;
-    font-size: 12pt;
-  }
-  /* Addressee block */
-  .addressee {
-    margin-bottom: 16px;
-    font-size: 12pt;
-  }
-  /* विषय / सन्दर्भ lines */
-  .subject-line {
-    font-weight: bold;
-    margin-bottom: 8px;
-    font-size: 12pt;
-  }
-  .ref-line {
-    margin-bottom: 16px;
-    font-size: 12pt;
-  }
-  /* Body paragraphs */
-  p {
-    text-align: justify;
-    margin-bottom: 10px;
-    font-size: 13pt;
-    line-height: 1.9;
-  }
-  pre {
-    font-family: inherit;
-    white-space: pre-wrap;
-    font-size: 13pt;
-    line-height: 1.9;
-    text-align: justify;
-    margin: 0;
-  }
-  /* Signature block — right aligned with 40px spacer */
-  .signature-block {
-    margin-top: 32px;
-    text-align: right;
-  }
-  .signature-block .spacer { height: 40px; }
-  .signature-block .sig-name { font-weight: bold; }
-  .signature-block .sig-desig { font-size: 11pt; }
-  /* CC / प्रतिलिपि section */
-  .cc-section {
-    margin-top: 24px;
-    font-size: 11pt;
-    border-top: 1px solid #aaa;
-    padding-top: 10px;
-  }
-  /* Hide screen-only elements */
-  .hide-on-print { display: none !important; }
-</style>
-</head>
-<body>
-<div class="wrap contractor-output">
-<pre>${escaped}</pre>
-</div>
-</body>
-</html>`
-  }
+  // Builds a standalone §6-compliant A4 letter document (DESIGN.md → §6).
+  // The same document feeds the Print window and the Word export, so both
+  // outputs share one markup contract (.lcm-* classes, printStandards.ts).
+  const buildPrintHtml = (content: string, isHindi: boolean): string => buildLetterHtml({
+    title: caseInfo?.title ?? 'Legal Letter — PWD District Div-II Udaipur',
+    isHindi,
+    bodyHtml: renderLetterBlocks(content),
+  })
 
   const handlePrint = () => {
     const win = window.open('', '_blank')
@@ -281,7 +166,7 @@ export default function DraftModal({ type, correspondence, letterChain, caseInfo
         {/* Header */}
         <div className="flex items-center justify-between p-4 border-b">
           <div className="flex items-center gap-2">
-            <Wand2 className="w-5 h-5 text-legal-700" />
+            <Wand2 className="w-5 h-5 text-clay" />
             <h2 id="draft-title" className="font-semibold text-gray-800">{label}</h2>
             {caseInfo && <span className="text-xs text-gray-400 hidden sm:block">— {caseInfo.title}</span>}
           </div>
@@ -294,7 +179,7 @@ export default function DraftModal({ type, correspondence, letterChain, caseInfo
             <span className="text-xs font-medium text-gray-500">{t('language', lang)}:</span>
             {(['en', 'hi'] as Lang[]).map(l => (
               <button key={l} onClick={() => setDraftLang(l)}
-                className={`px-3 py-1 rounded-full text-sm font-medium transition-colors ${draftLang === l ? 'bg-legal-700 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}>
+                className={`px-3 py-1 rounded-full text-sm font-medium transition-colors ${draftLang === l ? 'bg-ink text-paper' : 'bg-paper-2 text-ink-2 hover:bg-oat'}`}>
                 {l === 'en' ? 'English' : 'हिंदी'}
               </button>
             ))}
@@ -406,7 +291,7 @@ export default function DraftModal({ type, correspondence, letterChain, caseInfo
                     {copied ? <Check className="w-3 h-3 text-green-500" /> : <Copy className="w-3 h-3" />}
                     {copied ? t('copied', lang) : t('copy', lang)}
                   </button>
-                  <button onClick={handlePrint} className="flex items-center gap-1 text-xs px-3 py-1 bg-legal-700 text-white rounded-md hover:bg-legal-600">
+                  <button onClick={handlePrint} className="flex items-center gap-1 text-xs px-3 py-1 bg-clay text-white rounded-full hover:bg-clay-deep">
                     <Printer className="w-3 h-3" /> Print
                   </button>
                   <button onClick={handleExportWord} className="flex items-center gap-1 text-xs px-3 py-1 bg-emerald-700 text-white rounded-md hover:bg-emerald-800">
@@ -416,7 +301,7 @@ export default function DraftModal({ type, correspondence, letterChain, caseInfo
               </div>
               <textarea aria-label={t('generatedDraft', lang)} value={draft} disabled={loading}
                 onChange={event => setDraft(event.target.value)}
-                className={`w-full min-h-64 p-4 text-sm text-gray-700 leading-relaxed resize-y ${resultLang === 'hi' ? 'font-devanagari text-base' : 'font-sans'}`} />
+                className={`w-full min-h-64 p-4 text-sm text-gray-700 leading-relaxed resize-y ${resultLang === 'hi' ? 'font-devanagari' : 'font-sans'}`} />
               {review && (
                 <div className="border-t p-4 space-y-2 text-sm text-gray-700">
                   <h3 className="font-semibold">{labelFor('Review before use', 'उपयोग से पहले जाँचें')}</h3>

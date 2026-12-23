@@ -32,7 +32,7 @@ export default function InterestCalc({ lang }: Props) {
   return (
     <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
       <div className="flex items-center gap-2 mb-4">
-        <Calculator className="w-5 h-5 text-legal-700" />
+        <Calculator className="w-5 h-5 text-clay" />
         <h2 className="font-semibold text-gray-700">{hi ? 'ब्याज कैलकुलेटर' : 'Interest Calculator'}</h2>
         <span className="text-xs text-gray-400 ml-1">{hi ? '(धारा 73/74 भारतीय संविदा अधिनियम)' : '(Sec. 73/74 Contract Act)'}</span>
       </div>
@@ -72,21 +72,21 @@ export default function InterestCalc({ lang }: Props) {
       </div>
       {p > 0 && d > 0 && (
         <div className="grid grid-cols-3 gap-3 pt-3 border-t border-gray-100">
-          <div className="bg-blue-50 rounded-lg p-3">
-            <p className="text-xs text-blue-600 font-medium mb-1">{hi ? 'मूल राशि' : 'Principal'}</p>
-            <p className="text-lg font-bold text-blue-700">₹{p.toLocaleString('en-IN')}</p>
+          <div className="bg-paper-2 rounded-xs p-3">
+            <p className="text-xs text-ink-2 font-medium mb-1">{hi ? 'मूल राशि' : 'Principal'}</p>
+            <p className="text-lg font-bold text-ink">₹{p.toLocaleString('en-IN')}</p>
           </div>
-          <div className="bg-orange-50 rounded-lg p-3">
-            <p className="text-xs text-orange-600 font-medium mb-1">{hi ? 'ब्याज' : 'Interest'}</p>
-            <p className="text-lg font-bold text-orange-700">₹{interest.toLocaleString('en-IN')}</p>
-            <p className="text-xs text-orange-400">@{r}% × {d}d</p>
+          <div className="bg-oat rounded-xs p-3">
+            <p className="text-xs text-ink-2 font-medium mb-1">{hi ? 'ब्याज' : 'Interest'}</p>
+            <p className="text-lg font-bold text-ink">₹{interest.toLocaleString('en-IN')}</p>
+            <p className="text-xs text-ink-3">@{r}% × {d}d</p>
           </div>
-          <div className="bg-red-50 rounded-lg p-3">
+          <div className="bg-tint-awaiting rounded-xs p-3">
             <div className="flex items-center gap-1 mb-1">
-              <IndianRupee className="w-3 h-3 text-red-600" />
-              <p className="text-xs text-red-600 font-medium">{hi ? 'कुल देय' : 'Total Due'}</p>
+              <IndianRupee className="w-3 h-3 text-clay-deep" />
+              <p className="text-xs text-clay-deep font-medium">{hi ? 'कुल देय' : 'Total Due'}</p>
             </div>
-            <p className="text-lg font-bold text-red-700">₹{total.toLocaleString('en-IN')}</p>
+            <p className="text-lg font-bold text-clay-deep">₹{total.toLocaleString('en-IN')}</p>
           </div>
         </div>
       )}
