@@ -1,35 +1,11 @@
+﻿# -*- coding: utf-8 -*-
 """
-gen_manju_letter.py  —  MANJU_BAGHMAR_LETTER.docx + .pdf
-══════════════════════════════════════════════════════════
-STANDING ORDERS (mandatory, uniform, never override):
-  • Output: DOCX + PDF only — NO HTML
-  • Page   : A4 portrait
-  • Margins: 20 mm all sides
-  • Font   : Mangal 12 pt
-  • Line   : 15 pt exact
-  • Paras  : JUSTIFIED
-  • Header : NONE
-  • Footer : page number centred
-  • Sender : RIGHT-ALIGNED at top (always)
-  • Colour : black on white only
-
-Corrections applied 24/12/2026 (11 items):
-  1. अधीशाषी → अधिशाषी (every occurrence)
-  2. नु॰ नगर वृत → नगर वृत
-  3. जे॰एन॰ खण्ड → Electric खण्ड
-  4. बेईमानी → शिथिलता और उदासीनता
-  5. स्वयं को समिति ने नहीं बुलाया था → स्टाफ को समिति ने नहीं बुलाया था
-  6. समिति प्रीमति मिश्रा व्यास... → महिला अत्याचार निवारण समिति
-  7. धकेले जाने → धक्के खाने
-  8. आरोपित → आरोपी
-  9. सक्षम एवं सक्रिय → संभाग स्तरीय
- 10. इन महिला कार्मिकों → हम महिला कार्मिकों
- 11. Date: 24/12/2026
+gen_manju_letter.py -- MANJU_BAGHMAR_LETTER.docx + .pdf
+STANDING ORDERS: A4, 20mm all sides, Mangal 12pt, justified,
+NO header, NO footer, NO page number. Sender right-aligned top. DOCX+PDF only.
 """
+import os, sys, subprocess, time
 
-import os, sys, subprocess
-
-# ── Output dirs ───────────────────────────────────────────────────────────────
 OUT_E = r"E:\Rajkumar\Legal-Correspondence_Manager\MATTERS\MANJU BAGHMAR"
 OUT_DIRS = [OUT_E]
 _G = r"G:\Legal-Correspondence_Manager\OUTPUT\MANJU-BAGHMAR"
@@ -38,437 +14,226 @@ if os.path.exists("G:\\"):
     OUT_DIRS.append(_G)
 os.makedirs(OUT_E, exist_ok=True)
 
-# ── python-docx ───────────────────────────────────────────────────────────────
 try:
     from docx import Document
-    from docx.shared import Inches, Pt, Mm
+    from docx.shared import Mm
     from docx.enum.text import WD_ALIGN_PARAGRAPH
     from docx.oxml.ns import qn
     from docx.oxml import OxmlElement
 except ImportError:
-    subprocess.check_call([sys.executable, "-m", "pip", "install", "python-docx"])
+    subprocess.check_call([sys.executable,"-m","pip","install","python-docx"])
     from docx import Document
-    from docx.shared import Inches, Pt, Mm
+    from docx.shared import Mm
     from docx.enum.text import WD_ALIGN_PARAGRAPH
     from docx.oxml.ns import qn
     from docx.oxml import OxmlElement
 
-# ── Constants (standing orders) ───────────────────────────────────────────────
-FONT     = "Mangal"
-A4_W     = Mm(210);  A4_H  = Mm(297)
-MAR      = Mm(20)                      # 20 mm all sides
-LINE_B   = 300                         # 15 pt exact (body / justified)
-LINE_R   = 280                         # 14 pt (ref / address lines)
-ADDR_IND = Mm(8)                       # addressee indent
-JUST     = WD_ALIGN_PARAGRAPH.JUSTIFY
-RIGHT    = WD_ALIGN_PARAGRAPH.RIGHT
-LEFT     = WD_ALIGN_PARAGRAPH.LEFT
+FONT   = "Mangal"
+A4_W   = Mm(210); A4_H  = Mm(297)
+MAR    = Mm(20)
+LB     = 300  # 15pt body
+LR     = 280  # 14pt ref/address
+AI     = Mm(8)
+JUST   = WD_ALIGN_PARAGRAPH.JUSTIFY
+RIGHT  = WD_ALIGN_PARAGRAPH.RIGHT
+LEFT   = WD_ALIGN_PARAGRAPH.LEFT
 
-# ── Low-level font/spacing helpers ────────────────────────────────────────────
-def _rfonts(rPr, name):
+def _rf(rPr, name):
     rf = OxmlElement("w:rFonts")
-    for a in ("w:ascii","w:hAnsi","w:cs","w:eastAsia"):
-        rf.set(qn(a), name)
-    for old in rPr.findall(qn("w:rFonts")):
-        rPr.remove(old)
+    for a in ("w:ascii","w:hAnsi","w:cs","w:eastAsia"): rf.set(qn(a), name)
+    for old in rPr.findall(qn("w:rFonts")): rPr.remove(old)
     rPr.insert(0, rf)
 
 def _sz(rPr, pt):
-    v = str(int(pt * 2))
+    v = str(int(pt*2))
     for tag in ("w:sz","w:szCs"):
-        el = OxmlElement(tag); el.set(qn("w:val"), v)
+        el = OxmlElement(tag); el.set(qn("w:val"),v)
         for old in rPr.findall(qn(tag)): rPr.remove(old)
         rPr.append(el)
 
-def sfont(run, pt=12, bold=False):
+def sf(run, pt=12, bold=False):
     run.font.name = FONT; run.font.bold = bold
-    rPr = run._r.get_or_add_rPr()
-    _rfonts(rPr, FONT); _sz(rPr, pt)
+    rPr = run._r.get_or_add_rPr(); _rf(rPr, FONT); _sz(rPr, pt)
 
-def sspacing(para, line=LINE_B, before=0, after=3):
+def ss(para, line=LB, before=0, after=3):
     pPr = para._p.get_or_add_pPr()
     for old in pPr.findall(qn("w:spacing")): pPr.remove(old)
     sp = OxmlElement("w:spacing")
-    sp.set(qn("w:line"),     str(line))
-    sp.set(qn("w:lineRule"), "exact")
-    sp.set(qn("w:before"),   str(int(before * 20)))
-    sp.set(qn("w:after"),    str(int(after  * 20)))
+    sp.set(qn("w:line"),str(line)); sp.set(qn("w:lineRule"),"exact")
+    sp.set(qn("w:before"),str(int(before*20))); sp.set(qn("w:after"),str(int(after*20)))
     pPr.append(sp)
 
-def set_doc_defaults(doc):
+def defaults(doc):
     se = doc.styles.element
     dd = se.find(qn("w:docDefaults"))
-    if dd is None: dd = OxmlElement("w:docDefaults"); se.insert(0, dd)
+    if dd is None: dd=OxmlElement("w:docDefaults"); se.insert(0,dd)
     rpd = dd.find(qn("w:rPrDefault"))
-    if rpd is None: rpd = OxmlElement("w:rPrDefault"); dd.append(rpd)
+    if rpd is None: rpd=OxmlElement("w:rPrDefault"); dd.append(rpd)
     rpr = rpd.find(qn("w:rPr"))
-    if rpr is None: rpr = OxmlElement("w:rPr"); rpd.append(rpr)
-    _rfonts(rpr, FONT); _sz(rpr, 12)
+    if rpr is None: rpr=OxmlElement("w:rPr"); rpd.append(rpr)
+    _rf(rpr, FONT); _sz(rpr, 12)
 
-def add_footer_pagenum(doc):
-    """Centred page number in footer — no header."""
+def clear_hf(doc):
     sec = doc.sections[0]
-    # Blank header (no content)
-    sec.header.is_linked_to_previous = False
-    for para in sec.header.paragraphs: para.text = ""
-    # Footer: centred PAGE field
-    ft = sec.footer
-    ft.is_linked_to_previous = False
-    fp = ft.paragraphs[0] if ft.paragraphs else ft.add_paragraph()
-    fp.alignment = WD_ALIGN_PARAGRAPH.CENTER; fp.clear()
-    run = fp.add_run(); sfont(run, pt=10)
-    for tag, txt in [("begin",None),(None," PAGE "),("end",None)]:
-        if tag:
-            fc = OxmlElement("w:fldChar"); fc.set(qn("w:fldCharType"), tag)
-            run._r.append(fc)
-        else:
-            it = OxmlElement("w:instrText")
-            it.set(qn("xml:space"), "preserve"); it.text = txt
-            run._r.append(it)
+    for hf in (sec.header, sec.footer):
+        hf.is_linked_to_previous = False
+        for p in hf.paragraphs: p.clear()
 
-# ── Paragraph builders ────────────────────────────────────────────────────────
-def ap(doc, text, align=JUST, bold=False, pt=12,
-       ind=None, after=3, line=LINE_B):
-    """Single-run paragraph."""
-    para = doc.add_paragraph()
-    para.alignment = align
-    sspacing(para, line=line, after=after)
-    if ind: para.paragraph_format.left_indent = ind
-    r = para.add_run(text); sfont(r, pt=pt, bold=bold)
-    return para
+def ap(doc, text, align=JUST, bold=False, pt=12, ind=None, after=3, line=LB):
+    p = doc.add_paragraph(); p.alignment = align; ss(p, line=line, after=after)
+    if ind: p.paragraph_format.left_indent = ind
+    r = p.add_run(text); sf(r, pt=pt, bold=bold); return p
 
-def ap2(doc, runs, align=JUST, ind=None, after=3, line=LINE_B):
-    """Multi-run paragraph: runs = [(text, bold), ...]"""
-    para = doc.add_paragraph()
-    para.alignment = align
-    sspacing(para, line=line, after=after)
-    if ind: para.paragraph_format.left_indent = ind
+def ap2(doc, runs, align=JUST, ind=None, after=3, line=LB):
+    p = doc.add_paragraph(); p.alignment = align; ss(p, line=line, after=after)
+    if ind: p.paragraph_format.left_indent = ind
     for text, bold in runs:
-        r = para.add_run(text); sfont(r, pt=12, bold=bold)
-    return para
+        r = p.add_run(text); sf(r, bold=bold)
+    return p
 
-def no_borders(tbl):
+def nb(tbl):
     for row in tbl.rows:
         for cell in row.cells:
             tcPr = cell._tc.get_or_add_tcPr()
-            tcB  = OxmlElement("w:tcBorders")
+            tcB = OxmlElement("w:tcBorders")
             for side in ("top","left","bottom","right","insideH","insideV"):
-                b = OxmlElement(f"w:{side}"); b.set(qn("w:val"), "none")
-                tcB.append(b)
+                b=OxmlElement(f"w:{side}"); b.set(qn("w:val"),"none"); tcB.append(b)
             for old in tcPr.findall(qn("w:tcBorders")): tcPr.remove(old)
             tcPr.append(tcB)
 
-# ══════════════════════════════════════════════════════════════════════════════
-# BUILD DOCUMENT
-# ══════════════════════════════════════════════════════════════════════════════
 doc = Document()
 sec = doc.sections[0]
-sec.page_width    = A4_W;  sec.page_height   = A4_H
-sec.top_margin    = MAR;   sec.bottom_margin = MAR
-sec.left_margin   = MAR;   sec.right_margin  = MAR
+sec.page_width=A4_W; sec.page_height=A4_H
+sec.top_margin=MAR; sec.bottom_margin=MAR
+sec.left_margin=MAR; sec.right_margin=MAR
+defaults(doc); clear_hf(doc)
 
-set_doc_defaults(doc)
-add_footer_pagenum(doc)
+# SENDER right-aligned top
+ap(doc, "\u092a\u094d\u0930\u0947\u0937\u0915: \u0936\u094d\u0930\u0940\u092e\u0924\u0940 \u092a\u094d\u0930\u0947\u092e\u0932\u0924\u093e \u091c\u0948\u0928", align=RIGHT, after=0, line=LR)
+ap(doc, "\u0905\u0924\u093f\u0930\u093f\u0915\u094d\u0924 \u0938\u0939\u093e\u092f\u0915 \u092a\u094d\u0930\u0936\u093e\u0938\u0928\u093f\u0915 \u0905\u0927\u093f\u0915\u093e\u0930\u0940", align=RIGHT, after=0, line=LR)
+ap(doc, "P.W.D. \u091c\u093c\u094b\u0928-II, \u0909\u0926\u092f\u092a\u0941\u0930", align=RIGHT, after=10, line=LR)
 
-# ── SENDER — right-aligned, top of page (standing order) ─────────────────────
-ap(doc, "प्रेषक: श्रीमती प्रेमलता जैन",       align=RIGHT, after=0, line=LINE_R)
-ap(doc, "अतिरिक्त सहायक प्रशासनिक अधिकारी", align=RIGHT, after=0, line=LINE_R)
-ap(doc, "P.W.D. ज़ोन-II, उदयपुर",             align=RIGHT, after=10, line=LINE_R)
+# ADDRESSEE
+ap(doc, "\u0938\u0947\u0935\u093e \u092e\u0947\u0902,", align=LEFT, after=0, line=LR)
+ap(doc, "\u092e\u093e\u0928\u0928\u0940\u092f \u0921\u0949\u0970 \u092e\u0902\u091c\u0942 \u092c\u093e\u0918\u092e\u093e\u0930", align=LEFT, ind=AI, after=0, line=LR)
+ap(doc, "\u0930\u093e\u091c\u094d\u092f \u092e\u0902\u0924\u094d\u0930\u0940, \u0938\u093e\u0930\u094d\u0935\u091c\u0928\u093f\u0915 \u0928\u093f\u0930\u094d\u092e\u093e\u0923 \u0935\u093f\u092d\u093e\u0917 (PWD),", align=LEFT, ind=AI, after=0, line=LR)
+ap(doc, "\u092e\u0939\u093f\u0932\u093e \u092c\u093e\u0932 \u0935\u093f\u0915\u093e\u0938 \u0935\u093f\u092d\u093e\u0917 \u090f\u0935\u0902 \u092c\u093e\u0932 \u0905\u0927\u093f\u0915\u093e\u0930\u093f\u0924\u093e \u0935\u093f\u092d\u093e\u0917,", align=LEFT, ind=AI, after=0, line=LR)
+ap(doc, "\u0930\u093e\u091c\u0938\u094d\u0925\u093e\u0928 \u0938\u0930\u0915\u093e\u0930, \u091c\u092f\u092a\u0941\u0930\u0964", align=LEFT, ind=AI, after=10, line=LR)
 
-# ── ADDRESSEE ─────────────────────────────────────────────────────────────────
-ap(doc, "सेवा में,",                                             align=LEFT, after=0, line=LINE_R)
-ap(doc, "माननीय डॉ॰ मंजू बाघमार",             align=LEFT, ind=ADDR_IND, after=0, line=LINE_R)
-ap(doc, "राज्य मंत्री, सार्वजनिक निर्माण विभाग (PWD),", align=LEFT, ind=ADDR_IND, after=0, line=LINE_R)
-ap(doc, "महिला बाल विकास विभाग एवं बाल अधिकारिता विभाग,", align=LEFT, ind=ADDR_IND, after=0, line=LINE_R)
-ap(doc, "राजस्थान सरकार, जयपुर।",             align=LEFT, ind=ADDR_IND, after=10, line=LINE_R)
+# SUBJECT
+ap2(doc,[("\u0935\u093f\u0937\u092f:- ",True),("\u092a\u094d\u0930\u093e\u0930\u094d\u0925\u0940 \u0915\u0947 \u0935\u093f\u0930\u0941\u0926\u094d\u0927 \u0905\u0927\u093f\u0936\u093e\u0937\u0940 \u0905\u092d\u093f\u092f\u0928\u094d\u0924\u093e \u0936\u094d\u0930\u0940 \u0905\u0928\u093f\u0932 \u0916\u0940\u0902\u091a\u0940 \u0926\u094d\u0935\u093e\u0930\u093e \u0926\u0941\u0930\u094d\u0935\u094d\u092f\u0935\u0939\u093e\u0930 \u0915\u0940 \u0938\u092e\u094d\u092f\u0915\u094d \u091c\u093e\u0901\u091a \u092e\u0947\u0902 \u0935\u093f\u0932\u092e\u094d\u092c \u2014 \u0939\u0938\u094d\u0924\u0915\u094d\u0937\u0947\u092a \u092c\u093e\u092c\u0924\u0964",False)],after=6)
 
-# ── SUBJECT ───────────────────────────────────────────────────────────────────
-ap2(doc, [
-    ("विषय:- ", True),
-    ("प्रार्थी के विरुद्ध अधिशाषी अभियन्ता श्री अनिल खींची द्वारा "
-     "दुर्व्यवहार की सम्यक् जाँच में विलम्ब — हस्तक्षेप बाबत।", False),
-], after=6)
+# REFERENCES
+ap2(doc,[("\u0938\u0902\u0926\u0930\u094d\u092d: ",True),("(1) \u092a\u094d\u0930\u093e\u0930\u094d\u0925\u093f\u0928\u0940 \u0915\u093e \u0926\u0941\u0930\u094d\u0935\u094d\u092f\u0935\u0939\u093e\u0930 \u0938\u0947 \u0938\u092e\u094d\u092c\u0928\u094d\u0927\u093f\u0924 \u092a\u094d\u0930\u0938\u094d\u0924\u0941\u0924 \u0938\u092e\u094d\u092a\u0930\u094d\u0915-\u0906\u0935\u0947\u0926\u0928 \u0926\u093f\u0928\u093e\u0902\u0915 07/12/2026 \u090f\u0935\u0902",False)],align=LEFT,after=0,line=LR)
+ap(doc,"          (2) \u0926\u093f\u0928\u093e\u0902\u0915 18/12/2026 \u0915\u0940 \u092e\u0939\u093f\u0932\u093e \u0938\u092e\u093f\u0924\u093f \u092e\u0947\u0902 \u092a\u094d\u0930\u0938\u094d\u0924\u0941\u0924 \u091c\u094d\u091e\u093e\u092a\u0928\u0964",align=LEFT,after=0,line=LR)
+ap(doc,"          (3) \u0909\u092a\u0930\u094b\u0915\u094d\u0924 \u0938\u0941\u0928\u0935\u093e\u0908 \u0938\u092e\u093f\u0924\u093f \u0915\u0940 \u0915\u093e\u0930\u094d\u092f\u0935\u093e\u0939\u0940 \u0915\u0947 \u0926\u0941\u0937\u093f\u0924 \u0939\u094b\u0928\u0947 \u0915\u0947 \u0938\u092e\u094d\u092c\u0928\u094d\u0927 \u092e\u0947\u0902 \u0905\u0927\u093f\u0936\u093e\u0937\u0940 \u0905\u092d\u093f\u092f\u0928\u094d\u0924\u093e \u0928\u0917\u0930 \u0935\u0943\u0924 \u0915\u094b \u092a\u094d\u0930\u0938\u094d\u0924\u0941\u0924 \u0905\u092d\u094d\u092f\u093e\u0935\u0947\u0926\u0928 \u0926\u093f\u0928\u093e\u0902\u0915 22/12/2026\u0964",align=LEFT,after=10,line=LR)
 
-# ── REFERENCES ────────────────────────────────────────────────────────────────
-ap2(doc, [
-    ("संदर्भ: ", True),
-    ("(1) प्रार्थिनी का दुर्व्यवहार से सम्बन्धित प्रस्तुत सम्पर्क-आवेदन "
-     "दिनांक 07/12/2026 एवं", False),
-], align=LEFT, after=0, line=LINE_R)
+# SALUTATION
+ap(doc,"\u092e\u0939\u094b\u0926\u092f\u093e,",align=LEFT,after=4)
+ap(doc,"\u0938\u0902\u0926\u0930\u094d\u092d\u093f\u0924 \u0935\u093f\u0937\u092f \u092e\u0947\u0902 \u092a\u0940\u0921\u093c\u093f\u0924\u093e \u0915\u093e \u0938\u0902\u0915\u094d\u0937\u093f\u092a\u094d\u0924 \u0928\u093f\u0935\u0947\u0926\u0928 \u0928\u093f\u092e\u094d\u0928\u093e\u0928\u0941\u0938\u093e\u0930 \u0939\u0948 \u2014",align=LEFT,after=6)
 
-ap(doc, "          (2) दिनांक 18/12/2026 की महिला समिति में प्रस्तुत ज्ञापन।",
-   align=LEFT, after=0, line=LINE_R)
-
-ap(doc, "          (3) उपरोक्त सुनवाई समिति की कार्यवाही के दुषित होने के सम्बन्ध में "
-        "अधिशाषी अभियन्ता नगर वृत को प्रस्तुत अभ्यावेदन दिनांक 22/12/2026।",
-   align=LEFT, after=10, line=LINE_R)
-
-# ── SALUTATION ────────────────────────────────────────────────────────────────
-ap(doc, "महोदया,", align=LEFT, after=4)
-ap(doc, "संदर्भित विषय में पीड़िता का संक्षिप्त निवेदन निम्नानुसार है —",
-   align=LEFT, after=6)
-
-# ── BODY PARAGRAPHS (justified) ───────────────────────────────────────────────
-body = [
-    ("1.",
-     "दिनांक 07/12/2026 को मेरे अधिशाषी अभियन्ता अनिल खींची द्वारा "
-     "अपने कक्ष में कतिपय स्टाफ के समक्ष दुर्व्यवहार किया गया। संभाग "
-     "अधिकारी उदयपुर द्वारा इसी प्रकार की अन्य दुर्व्यवहार की घटना "
-     "(जो कि Electric खण्ड, उदयपुर में मेरे पूर्व पदस्थापन से सम्बन्धित "
-     "थी) के प्रकरण में शिथिलता और उदासीनता बरतने के अनुभव को संज्ञान में "
-     "लेते हुए, मैंने सम्पर्क पोर्टल से अनुतोष पाने एवं आरोपी अधिकारी को "
-     "दण्डित करने के उद्देश्य से शिकायत दर्ज कराई।"),
-
-    ("2.",
-     "महिला अत्याचार निवारण समिति, सा॰नि॰वि॰ संभाग प्रथम, उदयपुर ने "
-     "दिनांक 18/12/2026 को 3:00 PM सुनवाई हेतु मुझे बुलाया था। किन्तु "
-     "सुनवाई समिति के समक्ष आरोपी अधिकारी अपने समस्त स्टाफ के साथ "
-     "(स्टाफ को समिति ने नहीं बुलाया था) उपस्थित हो गए। समिति के समक्ष "
-     "भी दुर्व्यवहार किया, मुझे नीचे दिखाया, अपमानित किया और समस्त "
-     "कार्यवाही को मानो स्वयं सञ्चालित किया।"),
-
-    ("3.",
-     "उपरोक्त दुषित सुनवाई का सम्पूर्ण विवरण आवेदन सहित अधिशाषी "
-     "अभियन्ता नगर वृत को अवगत कराते हुए सम्पर्क पोर्टल पर भी निवेदित "
-     "किया। आधुनिक संसाधनों (विडियो रिकॉर्डिंग) की मदद से निष्पक्ष "
-     "सुनवाई पुनः कराई जाये। कार्यवाही के दोषपूर्ण होने के विस्तृत साक्ष्य "
-     "संलग्न पत्र में उल्लेखित हैं।"),
-
-    ("4.",
-     "माननीय उपमुख्यमंत्री एवं आपके होते हुए मेरी जैसी कर्मठ "
-     "अनुशासनीय कार्मिक के साथ महिला होने के नाते हर जगह धक्के खाने को "
-     "विवश होना पड़ रहा है। इसी कारण विषय आपके संज्ञान में लाने के लिए "
-     "पीड़िता विवश है।"),
+# BODY
+bp = [
+("1.","\u0926\u093f\u0928\u093e\u0902\u0915 07/12/2026 \u0915\u094b \u092e\u0947\u0930\u0947 \u0905\u0927\u093f\u0936\u093e\u0937\u0940 \u0905\u092d\u093f\u092f\u0928\u094d\u0924\u093e \u0905\u0928\u093f\u0932 \u0916\u0940\u0902\u091a\u0940 \u0926\u094d\u0935\u093e\u0930\u093e \u0905\u092a\u0928\u0947 \u0915\u0915\u094d\u0937 \u092e\u0947\u0902 \u0915\u0924\u093f\u092a\u092f \u0938\u094d\u091f\u093e\u092b \u0915\u0947 \u0938\u092e\u0915\u094d\u0937 \u0926\u0941\u0930\u094d\u0935\u094d\u092f\u0935\u0939\u093e\u0930 \u0915\u093f\u092f\u093e \u0917\u092f\u093e\u0964 \u0938\u0902\u092d\u093e\u0917 \u0905\u0927\u093f\u0915\u093e\u0930\u0940 \u0909\u0926\u092f\u092a\u0941\u0930 \u0926\u094d\u0935\u093e\u0930\u093e \u0907\u0938\u0940 \u092a\u094d\u0930\u0915\u093e\u0930 \u0915\u0940 \u0905\u0928\u094d\u092f \u0926\u0941\u0930\u094d\u0935\u094d\u092f\u0935\u0939\u093e\u0930 \u0915\u0940 \u0918\u091f\u0928\u093e (\u091c\u094b \u0915\u093f Electric \u0916\u0923\u094d\u0921, \u0909\u0926\u092f\u092a\u0941\u0930 \u092e\u0947\u0902 \u092e\u0947\u0930\u0947 \u092a\u0942\u0930\u094d\u0935 \u092a\u0926\u0938\u094d\u0925\u093e\u092a\u0928 \u0938\u0947 \u0938\u092e\u094d\u092c\u0928\u094d\u0927\u093f\u0924 \u0925\u0940) \u0915\u0947 \u092a\u094d\u0930\u0915\u0930\u0923 \u092e\u0947\u0902 \u0936\u093f\u0925\u093f\u0932\u0924\u093e \u0914\u0930 \u0909\u0926\u093e\u0938\u0940\u0928\u0924\u093e \u092c\u0930\u0924\u0928\u0947 \u0915\u0947 \u0905\u0928\u0941\u092d\u0935 \u0915\u094b \u0938\u0902\u091c\u094d\u091e\u093e\u0928 \u092e\u0947\u0902 \u0932\u0947\u0924\u0947 \u0939\u0941\u090f, \u092e\u0948\u0902\u0928\u0947 \u0938\u092e\u094d\u092a\u0930\u094d\u0915 \u092a\u094b\u0930\u094d\u091f\u0932 \u0938\u0947 \u0905\u0928\u0941\u0924\u094b\u0937 \u092a\u093e\u0928\u0947 \u090f\u0935\u0902 \u0906\u0930\u094b\u092a\u0940 \u0905\u0927\u093f\u0915\u093e\u0930\u0940 \u0915\u094b \u0926\u0923\u094d\u0921\u093f\u0924 \u0915\u0930\u0928\u0947 \u0915\u0947 \u0909\u0926\u094d\u0926\u0947\u0936\u094d\u092f \u0938\u0947 \u0936\u093f\u0915\u093e\u092f\u0924 \u0926\u0930\u094d\u091c \u0915\u0930\u093e\u0908\u0964"),
+("2.","\u092e\u0939\u093f\u0932\u093e \u0905\u0924\u094d\u092f\u093e\u091a\u093e\u0930 \u0928\u093f\u0935\u093e\u0930\u0923 \u0938\u092e\u093f\u0924\u093f, \u0938\u093e\u0970\u0928\u093f\u0970\u0935\u093f\u0970 \u0938\u0902\u092d\u093e\u0917 \u092a\u094d\u0930\u0925\u092e, \u0909\u0926\u092f\u092a\u0941\u0930 \u0928\u0947 \u0926\u093f\u0928\u093e\u0902\u0915 18/12/2026 \u0915\u094b 3:00 PM \u0938\u0941\u0928\u0935\u093e\u0908 \u0939\u0947\u0924\u0941 \u092e\u0941\u091d\u0947 \u092c\u0941\u0932\u093e\u092f\u093e \u0925\u093e\u0964 \u0915\u093f\u0928\u094d\u0924\u0941 \u0938\u0941\u0928\u0935\u093e\u0908 \u0938\u092e\u093f\u0924\u093f \u0915\u0947 \u0938\u092e\u0915\u094d\u0937 \u0906\u0930\u094b\u092a\u0940 \u0905\u0927\u093f\u0915\u093e\u0930\u0940 \u0905\u092a\u0928\u0947 \u0938\u092e\u0938\u094d\u0924 \u0938\u094d\u091f\u093e\u092b \u0915\u0947 \u0938\u093e\u0925 (\u0938\u094d\u091f\u093e\u092b \u0915\u094b \u0938\u092e\u093f\u0924\u093f \u0928\u0947 \u0928\u0939\u0940\u0902 \u092c\u0941\u0932\u093e\u092f\u093e \u0925\u093e) \u0909\u092a\u0938\u094d\u0925\u093f\u0924 \u0939\u094b \u0917\u090f\u0964 \u0938\u092e\u093f\u0924\u093f \u0915\u0947 \u0938\u092e\u0915\u094d\u0937 \u092d\u0940 \u0926\u0941\u0930\u094d\u0935\u094d\u092f\u0935\u0939\u093e\u0930 \u0915\u093f\u092f\u093e, \u092e\u0941\u091d\u0947 \u0928\u0940\u091a\u0947 \u0926\u093f\u0916\u093e\u092f\u093e, \u0905\u092a\u092e\u093e\u0928\u093f\u0924 \u0915\u093f\u092f\u093e \u0914\u0930 \u0938\u092e\u0938\u094d\u0924 \u0915\u093e\u0930\u094d\u092f\u0935\u093e\u0939\u0940 \u0915\u094b \u092e\u093e\u0928\u094b \u0938\u094d\u0935\u092f\u0902 \u0938\u091e\u094d\u091a\u093e\u0932\u093f\u0924 \u0915\u093f\u092f\u093e\u0964"),
+("3.","\u0909\u092a\u0930\u094b\u0915\u094d\u0924 \u0926\u0941\u0937\u093f\u0924 \u0938\u0941\u0928\u0935\u093e\u0908 \u0915\u093e \u0938\u092e\u094d\u092a\u0942\u0930\u094d\u0923 \u0935\u093f\u0935\u0930\u0923 \u0906\u0935\u0947\u0926\u0928 \u0938\u0939\u093f\u0924 \u0905\u0927\u093f\u0936\u093e\u0937\u0940 \u0905\u092d\u093f\u092f\u0928\u094d\u0924\u093e \u0928\u0917\u0930 \u0935\u0943\u0924 \u0915\u094b \u0905\u0935\u0917\u0924 \u0915\u0930\u093e\u0924\u0947 \u0939\u0941\u090f \u0938\u092e\u094d\u092a\u0930\u094d\u0915 \u092a\u094b\u0930\u094d\u091f\u0932 \u092a\u0930 \u092d\u0940 \u0928\u093f\u0935\u0947\u0926\u093f\u0924 \u0915\u093f\u092f\u093e\u0964 \u0906\u0927\u0941\u0928\u093f\u0915 \u0938\u0902\u0938\u093e\u0927\u0928\u094b\u0902 (\u0935\u093f\u0921\u093f\u092f\u094b \u0930\u093f\u0915\u0949\u0930\u094d\u0921\u093f\u0902\u0917) \u0915\u0940 \u092e\u0926\u0926 \u0938\u0947 \u0928\u093f\u0937\u094d\u092a\u0915\u094d\u0937 \u0938\u0941\u0928\u0935\u093e\u0908 \u092a\u0941\u0928\u0903 \u0915\u0930\u093e\u0908 \u091c\u093e\u092f\u0947\u0964 \u0915\u093e\u0930\u094d\u092f\u0935\u093e\u0939\u0940 \u0915\u0947 \u0926\u094b\u0937\u092a\u0942\u0930\u094d\u0923 \u0939\u094b\u0928\u0947 \u0915\u0947 \u0935\u093f\u0938\u094d\u0924\u0943\u0924 \u0938\u093e\u0915\u094d\u0937\u094d\u092f \u0938\u0902\u0932\u0917\u094d\u0928 \u092a\u0924\u094d\u0930 \u092e\u0947\u0902 \u0909\u0932\u094d\u0932\u0947\u0916\u093f\u0924 \u0939\u0948\u0902\u0964"),
+("4.","\u092e\u093e\u0928\u0928\u0940\u092f \u0909\u092a\u092e\u0941\u0916\u094d\u092f\u092e\u0902\u0924\u094d\u0930\u0940 \u090f\u0935\u0902 \u0906\u092a\u0915\u0947 \u0939\u094b\u0924\u0947 \u0939\u0941\u090f \u092e\u0947\u0930\u0940 \u091c\u0948\u0938\u0940 \u0915\u0930\u094d\u092e\u0920 \u0905\u0928\u0941\u0936\u093e\u0938\u0928\u0940\u092f \u0915\u093e\u0930\u094d\u092e\u093f\u0915 \u0915\u0947 \u0938\u093e\u0925 \u092e\u0939\u093f\u0932\u093e \u0939\u094b\u0928\u0947 \u0915\u0947 \u0928\u093e\u0924\u0947 \u0939\u0930 \u091c\u0917\u0939 \u0927\u0915\u094d\u0915\u0947 \u0916\u093e\u0928\u0947 \u0915\u094b \u0935\u093f\u0935\u0936 \u0939\u094b\u0928\u093e \u092a\u0921\u093c \u0930\u0939\u093e \u0939\u0948\u0964 \u0907\u0938\u0940 \u0915\u093e\u0930\u0923 \u0935\u093f\u0937\u092f \u0906\u092a\u0915\u0947 \u0938\u0902\u091c\u094d\u091e\u093e\u0928 \u092e\u0947\u0902 \u0932\u093e\u0928\u0947 \u0915\u0947 \u0932\u093f\u090f \u092a\u0940\u0921\u093c\u093f\u0924\u093e \u0935\u093f\u0935\u0936 \u0939\u0948\u0964"),
 ]
+for num,text in bp:
+    ap2(doc,[(num+"   ",True),(text,False)],align=JUST,after=5)
 
-for num, text in body:
-    ap2(doc, [(num + "   ", True), (text, False)], align=JUST, after=5)
+ap(doc,"\u092a\u094d\u0930\u0915\u0930\u0923 \u092e\u0947\u0902 \u0906\u092a\u0938\u0947 \u0928\u093f\u0935\u0947\u0926\u0928 \u0928\u093f\u092e\u094d\u0928\u093e\u0928\u0941\u0938\u093e\u0930 \u0939\u0948 \u2014",align=LEFT,after=6)
 
-# ── PRAYER HEADING ────────────────────────────────────────────────────────────
-ap(doc, "प्रकरण में आपसे निवेदन निम्नानुसार है —", align=LEFT, after=6)
-
-# ── PRAYER POINTS (justified) ─────────────────────────────────────────────────
-prayer = [
-    ("1.",
-     "संदर्भित दुर्व्यवहार के सम्बन्ध में जयपुर से, अथवा आप जैसा उचित "
-     "समझें, वैसी निष्पक्ष कमेटी से जाँच कराकर मुझे उचित न्याय दिलाएं "
-     "एवं आरोपी को दण्डित कराएं।"),
-
-    ("2.",
-     "उदयपुर P.W.D. में तीन संभाग स्तरीय कार्यालय हैं किन्तु कोई भी "
-     "सक्षम एवं सशक्त महिला अत्याचार निवारण समिति कार्यरत नहीं है। "
-     "जो समिति है वह अप्रशिक्षित एवं अनुभवहीन है। ऐसी परिस्थितियों में "
-     "हम महिला कार्मिकों के संरक्षण की उचित व्यवस्था नहीं है। आप "
-     "हस्तक्षेप कर ऐसी व्यवस्था निर्मित कराएं ताकि भविष्य में कोई भी "
-     "महिला कार्मिक पीड़ित न होवे और अनुतोष के लिए उसे दर-दर की "
-     "ठोकरें खानी न पड़ें।"),
+pp = [
+("1.","\u0938\u0902\u0926\u0930\u094d\u092d\u093f\u0924 \u0926\u0941\u0930\u094d\u0935\u094d\u092f\u0935\u0939\u093e\u0930 \u0915\u0947 \u0938\u092e\u094d\u092c\u0928\u094d\u0927 \u092e\u0947\u0902 \u091c\u092f\u092a\u0941\u0930 \u0938\u0947, \u0905\u0925\u0935\u093e \u0906\u092a \u091c\u0948\u0938\u093e \u0909\u091a\u093f\u0924 \u0938\u092e\u091d\u0947\u0902, \u0935\u0948\u0938\u0940 \u0928\u093f\u0937\u094d\u092a\u0915\u094d\u0937 \u0915\u092e\u0947\u091f\u0940 \u0938\u0947 \u091c\u093e\u0901\u091a \u0915\u0930\u093e\u0915\u0930 \u092e\u0941\u091d\u0947 \u0909\u091a\u093f\u0924 \u0928\u094d\u092f\u093e\u092f \u0926\u093f\u0932\u093e\u090f\u0902 \u090f\u0935\u0902 \u0906\u0930\u094b\u092a\u0940 \u0915\u094b \u0926\u0923\u094d\u0921\u093f\u0924 \u0915\u0930\u093e\u090f\u0902\u0964"),
+("2.","\u0909\u0926\u092f\u092a\u0941\u0930 P.W.D. \u092e\u0947\u0902 \u0924\u0940\u0928 \u0938\u0902\u092d\u093e\u0917 \u0938\u094d\u0924\u0930\u0940\u092f \u0915\u093e\u0930\u094d\u092f\u093e\u0932\u092f \u0939\u0948\u0902 \u0915\u093f\u0928\u094d\u0924\u0941 \u0915\u094b\u0908 \u092d\u0940 \u0938\u0915\u094d\u0937\u092e \u090f\u0935\u0902 \u0938\u0936\u0915\u094d\u0924 \u092e\u0939\u093f\u0932\u093e \u0905\u0924\u094d\u092f\u093e\u091a\u093e\u0930 \u0928\u093f\u0935\u093e\u0930\u0923 \u0938\u092e\u093f\u0924\u093f \u0915\u093e\u0930\u094d\u092f\u0930\u0924 \u0928\u0939\u0940\u0902 \u0939\u0948\u0964 \u091c\u094b \u0938\u092e\u093f\u0924\u093f \u0939\u0948 \u0935\u0939 \u0905\u092a\u094d\u0930\u0936\u093f\u0915\u094d\u0937\u093f\u0924 \u090f\u0935\u0902 \u0905\u0928\u0941\u092d\u0935\u0939\u0940\u0928 \u0939\u0948\u0964 \u0910\u0938\u0940 \u092a\u0930\u093f\u0938\u094d\u0925\u093f\u0924\u093f\u092f\u094b\u0902 \u092e\u0947\u0902 \u0939\u092e \u092e\u0939\u093f\u0932\u093e \u0915\u093e\u0930\u094d\u092e\u093f\u0915\u094b\u0902 \u0915\u0947 \u0938\u0902\u0930\u0915\u094d\u0937\u0923 \u0915\u0940 \u0909\u091a\u093f\u0924 \u0935\u094d\u092f\u0935\u0938\u094d\u0925\u093e \u0928\u0939\u0940\u0902 \u0939\u0948\u0964 \u0906\u092a \u0939\u0938\u094d\u0924\u0915\u094d\u0937\u0947\u092a \u0915\u0930 \u0910\u0938\u0940 \u0935\u094d\u092f\u0935\u0938\u094d\u0925\u093e \u0928\u093f\u0930\u094d\u092e\u093f\u0924 \u0915\u0930\u093e\u090f\u0902 \u0924\u093e\u0915\u093f \u092d\u0935\u093f\u0937\u094d\u092f \u092e\u0947\u0902 \u0915\u094b\u0908 \u092d\u0940 \u092e\u0939\u093f\u0932\u093e \u0915\u093e\u0930\u094d\u092e\u093f\u0915 \u092a\u0940\u0921\u093c\u093f\u0924 \u0928 \u0939\u094b\u0935\u0947 \u0914\u0930 \u0905\u0928\u0941\u0924\u094b\u0937 \u0915\u0947 \u0932\u093f\u090f \u0909\u0938\u0947 \u0926\u0930-\u0926\u0930 \u0915\u0940 \u0920\u094b\u0915\u0930\u0947\u0902 \u0916\u093e\u0928\u0940 \u0928 \u092a\u0921\u093c\u0947\u0902\u0964"),
 ]
+for num,text in pp:
+    ap2(doc,[(num+"   ",True),(text,False)],align=JUST,after=5)
 
-for num, text in prayer:
-    ap2(doc, [(num + "   ", True), (text, False)], align=JUST, after=5)
-
-# ── CLOSING ───────────────────────────────────────────────────────────────────
 doc.add_paragraph()
-ap(doc,
-   "मुझे आशा ही नहीं, पूर्ण विश्वास है कि आप इस प्रकरण में हस्तक्षेप "
-   "कर तत्काल राहत प्रदान करेंगी।",
-   align=JUST, after=20)
+ap(doc,"\u092e\u0941\u091d\u0947 \u0906\u0936\u093e \u0939\u0940 \u0928\u0939\u0940\u0902, \u092a\u0942\u0930\u094d\u0923 \u0935\u093f\u0936\u094d\u0935\u093e\u0938 \u0939\u0948 \u0915\u093f \u0906\u092a \u0907\u0938 \u092a\u094d\u0930\u0915\u0930\u0923 \u092e\u0947\u0902 \u0939\u0938\u094d\u0924\u0915\u094d\u0937\u0947\u092a \u0915\u0930 \u0924\u0924\u094d\u0915\u093e\u0932 \u0930\u093e\u0939\u0924 \u092a\u094d\u0930\u0926\u093e\u0928 \u0915\u0930\u0947\u0902\u0917\u0940\u0964",align=JUST,after=20)
 
-# ── SIGNATURE (date left, name right, no borders) ─────────────────────────────
-ap(doc, "प्रार्थिनी", align=RIGHT, after=0, line=LINE_R)
-doc.add_paragraph()   # space for physical signature
+ap(doc,"\u092a\u094d\u0930\u093e\u0930\u094d\u0925\u093f\u0928\u0940",align=RIGHT,after=0,line=LR)
+doc.add_paragraph()
 
-tbl = doc.add_table(rows=2, cols=2)
-tbl.autofit = True
-no_borders(tbl)
+tbl=doc.add_table(rows=2,cols=2); tbl.autofit=True; nb(tbl)
+r0l=tbl.cell(0,0).paragraphs[0]; r0l.alignment=LEFT; ss(r0l,line=LR,after=0); sf(r0l.add_run("\u0926\u093f\u0928\u093e\u0902\u0915: 24/12/2026"))
+r0r=tbl.cell(0,1).paragraphs[0]; r0r.alignment=RIGHT; ss(r0r,line=LR,after=0); sf(r0r.add_run("(\u092a\u094d\u0930\u0947\u092e\u0932\u0924\u093e \u091c\u0948\u0928)"))
+tbl.cell(1,0).paragraphs[0].text=""
+r1r=tbl.cell(1,1).paragraphs[0]; r1r.alignment=RIGHT; ss(r1r,line=LR,after=0); sf(r1r.add_run("AAO, P.W.D. \u091c\u093c\u094b\u0928-II, \u0909\u0926\u092f\u092a\u0941\u0930"))
+nb(tbl)
 
-r0l = tbl.cell(0,0).paragraphs[0]; r0l.alignment = LEFT
-sspacing(r0l, line=LINE_R, after=0)
-sfont(r0l.add_run("दिनांक: 24/12/2026"))
-
-r0r = tbl.cell(0,1).paragraphs[0]; r0r.alignment = RIGHT
-sspacing(r0r, line=LINE_R, after=0)
-sfont(r0r.add_run("(प्रेमलता जैन)"))
-
-tbl.cell(1,0).paragraphs[0].text = ""
-r1r = tbl.cell(1,1).paragraphs[0]; r1r.alignment = RIGHT
-sspacing(r1r, line=LINE_R, after=0)
-sfont(r1r.add_run("AAO, P.W.D. ज़ोन-II, उदयपुर"))
-no_borders(tbl)
-
-# ══════════════════════════════════════════════════════════════════════════════
-# SAVE DOCX
-# ══════════════════════════════════════════════════════════════════════════════
-docx_paths = []
 for d in OUT_DIRS:
-    path = os.path.join(d, "MANJU_BAGHMAR_LETTER.docx")
-    doc.save(path)
-    docx_paths.append(path)
-    print(f"DOCX → {path}  ({os.path.getsize(path):,} bytes)")
+    path=os.path.join(d,"MANJU_BAGHMAR_LETTER.docx")
+    doc.save(path); print(f"DOCX -> {path}  ({os.path.getsize(path):,} bytes)")
 
-# ══════════════════════════════════════════════════════════════════════════════
-# GENERATE PDF via Chrome headless
-# (A4 portrait, no header, margins handled by @page in a minimal HTML wrapper)
-# ══════════════════════════════════════════════════════════════════════════════
-import tempfile, shutil
-
-# Minimal HTML wrapper — just loads the DOCX content as pre-formatted text
-# using the same font stack. Chrome handles A4 + margins via @page.
-# We re-derive the full text from the doc paragraphs so the PDF matches exactly.
-def docx_to_text_paras(doc):
-    lines = []
-    for para in doc.paragraphs:
-        lines.append(para.text)
-    return lines
-
-def escape(s):
-    return s.replace("&","&amp;").replace("<","&lt;").replace(">","&gt;")
-
-# Build a minimal print-HTML from the doc paragraphs
-para_lines = docx_to_text_paras(doc)
-body_html = ""
-for line in para_lines:
-    body_html += f"<p>{escape(line)}</p>\n"
-
-# Identify sender lines (first 3) for right-alignment,
-# addressee block for left-alignment — everything else justified.
-# Simpler: reproduce the structured HTML matching the DOCX exactly.
-PRINT_HTML = """\
-<!DOCTYPE html>
-<html lang="hi">
-<head>
-<meta charset="UTF-8"/>
-<link rel="preconnect" href="https://fonts.googleapis.com"/>
+# PDF via Chrome headless
+PHTML="""<!DOCTYPE html>
+<html lang="hi"><head><meta charset="UTF-8"/>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Devanagari:wght@400;700&display=swap" rel="stylesheet"/>
 <style>
-@page {
-  size: A4 portrait;
-  margin: 20mm 20mm 20mm 20mm;
-}
-*,*::before,*::after{box-sizing:border-box;}
-body{
-  font-family:Mangal,"Noto Serif Devanagari","Nirmala UI",Kokila,serif;
-  font-size:12pt; line-height:1.5; color:#000; background:#fff;
-  margin:0; padding:0;
-}
-p{margin:0 0 3pt 0; text-align:justify;}
-.r{text-align:right;}
-.l{text-align:left;}
-.ind{padding-left:8mm;}
-.gap8{margin-bottom:8pt;}
-.gap10{margin-bottom:10pt;}
-.gap16{margin-bottom:16pt;}
-.gap20{margin-bottom:20pt;}
-.bold{font-weight:700;}
+@page{size:A4 portrait;margin:20mm;}
+*{box-sizing:border-box;}
+body{font-family:Mangal,"Noto Serif Devanagari","Nirmala UI",Kokila,serif;font-size:12pt;line-height:1.5;color:#000;background:#fff;margin:0;padding:0;}
+p{margin:0 0 3pt 0;text-align:justify;}
+.r{text-align:right;}.l{text-align:left;}.ind{padding-left:8mm;}
+.g8{margin-bottom:8pt;}.g10{margin-bottom:10pt;}.g16{margin-bottom:16pt;}.g20{margin-bottom:20pt;}
+b{font-weight:700;}
 .np{display:flex;gap:5mm;margin-bottom:5pt;}
 .np .n{min-width:7mm;font-weight:700;flex-shrink:0;}
 .np .t{flex:1;text-align:justify;}
-.sig-row{display:flex;justify-content:space-between;margin-top:20pt;}
-.sig-r{text-align:right;}
-</style>
-</head>
-<body>
+.sr{display:flex;justify-content:space-between;margin-top:20pt;}
+.srr{text-align:right;}
+</style></head><body>
+<p class="r">\u092a\u094d\u0930\u0947\u0937\u0915: \u0936\u094d\u0930\u0940\u092e\u0924\u0940 \u092a\u094d\u0930\u0947\u092e\u0932\u0924\u093e \u091c\u0948\u0928</p>
+<p class="r">\u0905\u0924\u093f\u0930\u093f\u0915\u094d\u0924 \u0938\u0939\u093e\u092f\u0915 \u092a\u094d\u0930\u0936\u093e\u0938\u0928\u093f\u0915 \u0905\u0927\u093f\u0915\u093e\u0930\u0940</p>
+<p class="r g10">P.W.D. \u091c\u093c\u094b\u0928-II, \u0909\u0926\u092f\u092a\u0941\u0930</p>
+<p class="l">\u0938\u0947\u0935\u093e \u092e\u0947\u0902,</p>
+<p class="l ind">\u092e\u093e\u0928\u0928\u0940\u092f \u0921\u0949\u0970 \u092e\u0902\u091c\u0942 \u092c\u093e\u0918\u092e\u093e\u0930</p>
+<p class="l ind">\u0930\u093e\u091c\u094d\u092f \u092e\u0902\u0924\u094d\u0930\u0940, \u0938\u093e\u0930\u094d\u0935\u091c\u0928\u093f\u0915 \u0928\u093f\u0930\u094d\u092e\u093e\u0923 \u0935\u093f\u092d\u093e\u0917 (PWD),</p>
+<p class="l ind">\u092e\u0939\u093f\u0932\u093e \u092c\u093e\u0932 \u0935\u093f\u0915\u093e\u0938 \u0935\u093f\u092d\u093e\u0917 \u090f\u0935\u0902 \u092c\u093e\u0932 \u0905\u0927\u093f\u0915\u093e\u0930\u093f\u0924\u093e \u0935\u093f\u092d\u093e\u0917,</p>
+<p class="l ind g10">\u0930\u093e\u091c\u0938\u094d\u0925\u093e\u0928 \u0938\u0930\u0915\u093e\u0930, \u091c\u092f\u092a\u0941\u0930\u0964</p>
+<p class="g8"><b>\u0935\u093f\u0937\u092f:-</b> \u092a\u094d\u0930\u093e\u0930\u094d\u0925\u0940 \u0915\u0947 \u0935\u093f\u0930\u0941\u0926\u094d\u0927 \u0905\u0927\u093f\u0936\u093e\u0937\u0940 \u0905\u092d\u093f\u092f\u0928\u094d\u0924\u093e \u0936\u094d\u0930\u0940 \u0905\u0928\u093f\u0932 \u0916\u0940\u0902\u091a\u0940 \u0926\u094d\u0935\u093e\u0930\u093e \u0926\u0941\u0930\u094d\u0935\u094d\u092f\u0935\u0939\u093e\u0930 \u0915\u0940 \u0938\u092e\u094d\u092f\u0915\u094d \u091c\u093e\u0901\u091a \u092e\u0947\u0902 \u0935\u093f\u0932\u092e\u094d\u092c \u2014 \u0939\u0938\u094d\u0924\u0915\u094d\u0937\u0947\u092a \u092c\u093e\u092c\u0924\u0964</p>
+<p class="l"><b>\u0938\u0902\u0926\u0930\u094d\u092d:</b> (1) \u092a\u094d\u0930\u093e\u0930\u094d\u0925\u093f\u0928\u0940 \u0915\u093e \u0926\u0941\u0930\u094d\u0935\u094d\u092f\u0935\u0939\u093e\u0930 \u0938\u0947 \u0938\u092e\u094d\u092c\u0928\u094d\u0927\u093f\u0924 \u092a\u094d\u0930\u0938\u094d\u0924\u0941\u0924 \u0938\u092e\u094d\u092a\u0930\u094d\u0915-\u0906\u0935\u0947\u0926\u0928 \u0926\u093f\u0928\u093e\u0902\u0915 07/12/2026 \u090f\u0935\u0902</p>
+<p class="l ind">(2) \u0926\u093f\u0928\u093e\u0902\u0915 18/12/2026 \u0915\u0940 \u092e\u0939\u093f\u0932\u093e \u0938\u092e\u093f\u0924\u093f \u092e\u0947\u0902 \u092a\u094d\u0930\u0938\u094d\u0924\u0941\u0924 \u091c\u094d\u091e\u093e\u092a\u0928\u0964</p>
+<p class="l ind g10">(3) \u0909\u092a\u0930\u094b\u0915\u094d\u0924 \u0938\u0941\u0928\u0935\u093e\u0908 \u0938\u092e\u093f\u0924\u093f \u0915\u0940 \u0915\u093e\u0930\u094d\u092f\u0935\u093e\u0939\u0940 \u0915\u0947 \u0926\u0941\u0937\u093f\u0924 \u0939\u094b\u0928\u0947 \u0915\u0947 \u0938\u092e\u094d\u092c\u0928\u094d\u0927 \u092e\u0947\u0902 \u0905\u0927\u093f\u0936\u093e\u0937\u0940 \u0905\u092d\u093f\u092f\u0928\u094d\u0924\u093e \u0928\u0917\u0930 \u0935\u0943\u0924 \u0915\u094b \u092a\u094d\u0930\u0938\u094d\u0924\u0941\u0924 \u0905\u092d\u094d\u092f\u093e\u0935\u0947\u0926\u0928 \u0926\u093f\u0928\u093e\u0902\u0915 22/12/2026\u0964</p>
+<p class="l g8">\u092e\u0939\u094b\u0926\u092f\u093e,</p>
+<p class="l g8">\u0938\u0902\u0926\u0930\u094d\u092d\u093f\u0924 \u0935\u093f\u0937\u092f \u092e\u0947\u0902 \u092a\u0940\u0921\u093c\u093f\u0924\u093e \u0915\u093e \u0938\u0902\u0915\u094d\u0937\u093f\u092a\u094d\u0924 \u0928\u093f\u0935\u0947\u0926\u0928 \u0928\u093f\u092e\u094d\u0928\u093e\u0928\u0941\u0938\u093e\u0930 \u0939\u0948 \u2014</p>
+<div class="np g8"><div class="n">1.</div><div class="t">\u0926\u093f\u0928\u093e\u0902\u0915 07/12/2026 \u0915\u094b \u092e\u0947\u0930\u0947 \u0905\u0927\u093f\u0936\u093e\u0937\u0940 \u0905\u092d\u093f\u092f\u0928\u094d\u0924\u093e \u0905\u0928\u093f\u0932 \u0916\u0940\u0902\u091a\u0940 \u0926\u094d\u0935\u093e\u0930\u093e \u0905\u092a\u0928\u0947 \u0915\u0915\u094d\u0937 \u092e\u0947\u0902 \u0915\u0924\u093f\u092a\u092f \u0938\u094d\u091f\u093e\u092b \u0915\u0947 \u0938\u092e\u0915\u094d\u0937 \u0926\u0941\u0930\u094d\u0935\u094d\u092f\u0935\u0939\u093e\u0930 \u0915\u093f\u092f\u093e \u0917\u092f\u093e\u0964 \u0938\u0902\u092d\u093e\u0917 \u0905\u0927\u093f\u0915\u093e\u0930\u0940 \u0909\u0926\u092f\u092a\u0941\u0930 \u0926\u094d\u0935\u093e\u0930\u093e \u0907\u0938\u0940 \u092a\u094d\u0930\u0915\u093e\u0930 \u0915\u0940 \u0918\u091f\u0928\u093e (Electric \u0916\u0923\u094d\u0921, \u0909\u0926\u092f\u092a\u0941\u0930) \u0915\u0947 \u092a\u094d\u0930\u0915\u0930\u0923 \u092e\u0947\u0902 \u0936\u093f\u0925\u093f\u0932\u0924\u093e \u0914\u0930 \u0909\u0926\u093e\u0938\u0940\u0928\u0924\u093e \u092c\u0930\u0924\u0928\u0947 \u0915\u0947 \u0905\u0928\u0941\u092d\u0935 \u0915\u094b \u0938\u0902\u091c\u094d\u091e\u093e\u0928 \u092e\u0947\u0902 \u0932\u0947\u0924\u0947 \u0939\u0941\u090f, \u092e\u0948\u0902\u0928\u0947 \u0938\u092e\u094d\u092a\u0930\u094d\u0915 \u092a\u094b\u0930\u094d\u091f\u0932 \u0938\u0947 \u0905\u0928\u0941\u0924\u094b\u0937 \u092a\u093e\u0928\u0947 \u090f\u0935\u0902 \u0906\u0930\u094b\u092a\u0940 \u0915\u094b \u0926\u0923\u094d\u0921\u093f\u0924 \u0915\u0930\u0928\u0947 \u0915\u0947 \u0909\u0926\u094d\u0926\u0947\u0936\u094d\u092f \u0938\u0947 \u0936\u093f\u0915\u093e\u092f\u0924 \u0926\u0930\u094d\u091c \u0915\u0930\u093e\u0908\u0964</div></div>
+<div class="np g8"><div class="n">2.</div><div class="t">\u092e\u0939\u093f\u0932\u093e \u0905\u0924\u094d\u092f\u093e\u091a\u093e\u0930 \u0928\u093f\u0935\u093e\u0930\u0923 \u0938\u092e\u093f\u0924\u093f, \u0938\u093e\u0970\u0928\u093f\u0970\u0935\u093f\u0970 \u0938\u0902\u092d\u093e\u0917 \u092a\u094d\u0930\u0925\u092e, \u0909\u0926\u092f\u092a\u0941\u0930 \u0928\u0947 \u0926\u093f\u0928\u093e\u0902\u0915 18/12/2026 \u0915\u094b 3:00 PM \u0938\u0941\u0928\u0935\u093e\u0908 \u0939\u0947\u0924\u0941 \u092e\u0941\u091d\u0947 \u092c\u0941\u0932\u093e\u092f\u093e \u0925\u093e\u0964 \u0906\u0930\u094b\u092a\u0940 \u0905\u0927\u093f\u0915\u093e\u0930\u0940 \u0905\u092a\u0928\u0947 \u0938\u092e\u0938\u094d\u0924 \u0938\u094d\u091f\u093e\u092b \u0938\u0939\u093f\u0924 (\u0938\u094d\u091f\u093e\u092b \u0915\u094b \u0938\u092e\u093f\u0924\u093f \u0928\u0947 \u0928\u0939\u0940\u0902 \u092c\u0941\u0932\u093e\u092f\u093e \u0925\u093e) \u0909\u092a\u0938\u094d\u0925\u093f\u0924 \u0939\u094b \u0917\u090f\u0964 \u0938\u092e\u093f\u0924\u093f \u0915\u0947 \u0938\u092e\u0915\u094d\u0937 \u092d\u0940 \u0926\u0941\u0930\u094d\u0935\u094d\u092f\u0935\u0939\u093e\u0930 \u0915\u093f\u092f\u093e, \u0905\u092a\u092e\u093e\u0928\u093f\u0924 \u0915\u093f\u092f\u093e \u0914\u0930 \u0938\u092e\u0938\u094d\u0924 \u0915\u093e\u0930\u094d\u092f\u0935\u093e\u0939\u0940 \u0915\u094b \u092e\u093e\u0928\u094b \u0938\u094d\u0935\u092f\u0902 \u0938\u091e\u094d\u091a\u093e\u0932\u093f\u0924 \u0915\u093f\u092f\u093e\u0964</div></div>
+<div class="np g8"><div class="n">3.</div><div class="t">\u0909\u092a\u0930\u094b\u0915\u094d\u0924 \u0926\u0941\u0937\u093f\u0924 \u0938\u0941\u0928\u0935\u093e\u0908 \u0915\u093e \u0938\u092e\u094d\u092a\u0942\u0930\u094d\u0923 \u0935\u093f\u0935\u0930\u0923 \u0906\u0935\u0947\u0926\u0928 \u0938\u0939\u093f\u0924 \u0905\u0927\u093f\u0936\u093e\u0937\u0940 \u0905\u092d\u093f\u092f\u0928\u094d\u0924\u093e \u0928\u0917\u0930 \u0935\u0943\u0924 \u0915\u094b \u0905\u0935\u0917\u0924 \u0915\u0930\u093e\u0924\u0947 \u0939\u0941\u090f \u0938\u092e\u094d\u092a\u0930\u094d\u0915 \u092a\u094b\u0930\u094d\u091f\u0932 \u092a\u0930 \u092d\u0940 \u0928\u093f\u0935\u0947\u0926\u093f\u0924 \u0915\u093f\u092f\u093e\u0964 \u0906\u0927\u0941\u0928\u093f\u0915 \u0938\u0902\u0938\u093e\u0927\u0928\u094b\u0902 (\u0935\u093f\u0921\u093f\u092f\u094b \u0930\u093f\u0915\u0949\u0930\u094d\u0921\u093f\u0902\u0917) \u0938\u0947 \u0928\u093f\u0937\u094d\u092a\u0915\u094d\u0937 \u0938\u0941\u0928\u0935\u093e\u0908 \u092a\u0941\u0928\u0903 \u0915\u0930\u093e\u0908 \u091c\u093e\u092f\u0947\u0964 \u0915\u093e\u0930\u094d\u092f\u0935\u093e\u0939\u0940 \u0915\u0947 \u0926\u094b\u0937\u092a\u0942\u0930\u094d\u0923 \u0939\u094b\u0928\u0947 \u0915\u0947 \u0935\u093f\u0938\u094d\u0924\u0943\u0924 \u0938\u093e\u0915\u094d\u0937\u094d\u092f \u0938\u0902\u0932\u0917\u094d\u0928 \u092a\u0924\u094d\u0930 \u092e\u0947\u0902 \u0909\u0932\u094d\u0932\u0947\u0916\u093f\u0924 \u0939\u0948\u0902\u0964</div></div>
+<div class="np g16"><div class="n">4.</div><div class="t">\u092e\u093e\u0928\u0928\u0940\u092f \u0909\u092a\u092e\u0941\u0916\u094d\u092f\u092e\u0902\u0924\u094d\u0930\u0940 \u090f\u0935\u0902 \u0906\u092a\u0915\u0947 \u0939\u094b\u0924\u0947 \u0939\u0941\u090f \u092e\u0947\u0930\u0940 \u091c\u0948\u0938\u0940 \u0915\u0930\u094d\u092e\u0920 \u0915\u093e\u0930\u094d\u092e\u093f\u0915 \u0915\u0947 \u0938\u093e\u0925 \u092e\u0939\u093f\u0932\u093e \u0939\u094b\u0928\u0947 \u0915\u0947 \u0928\u093e\u0924\u0947 \u0939\u0930 \u091c\u0917\u0939 \u0927\u0915\u094d\u0915\u0947 \u0916\u093e\u0928\u0947 \u0915\u094b \u0935\u093f\u0935\u0936 \u0939\u094b\u0928\u093e \u092a\u0921\u093c \u0930\u0939\u093e \u0939\u0948\u0964 \u0907\u0938\u0940 \u0915\u093e\u0930\u0923 \u0935\u093f\u0937\u092f \u0906\u092a\u0915\u0947 \u0938\u0902\u091c\u094d\u091e\u093e\u0928 \u092e\u0947\u0902 \u0932\u093e\u0928\u0947 \u0915\u0947 \u0932\u093f\u090f \u092a\u0940\u0921\u093c\u093f\u0924\u093e \u0935\u093f\u0935\u0936 \u0939\u0948\u0964</div></div>
+<p class="l g8">\u092a\u094d\u0930\u0915\u0930\u0923 \u092e\u0947\u0902 \u0906\u092a\u0938\u0947 \u0928\u093f\u0935\u0947\u0926\u0928 \u0928\u093f\u092e\u094d\u0928\u093e\u0928\u0941\u0938\u093e\u0930 \u0939\u0948 \u2014</p>
+<div class="np g8"><div class="n">1.</div><div class="t">\u0938\u0902\u0926\u0930\u094d\u092d\u093f\u0924 \u0926\u0941\u0930\u094d\u0935\u094d\u092f\u0935\u0939\u093e\u0930 \u0915\u0947 \u0938\u092e\u094d\u092c\u0928\u094d\u0927 \u092e\u0947\u0902 \u091c\u092f\u092a\u0941\u0930 \u0938\u0947, \u0905\u0925\u0935\u093e \u0906\u092a \u091c\u0948\u0938\u093e \u0909\u091a\u093f\u0924 \u0938\u092e\u091d\u0947\u0902, \u0935\u0948\u0938\u0940 \u0928\u093f\u0937\u094d\u092a\u0915\u094d\u0937 \u0915\u092e\u0947\u091f\u0940 \u0938\u0947 \u091c\u093e\u0901\u091a \u0915\u0930\u093e\u0915\u0930 \u092e\u0941\u091d\u0947 \u0909\u091a\u093f\u0924 \u0928\u094d\u092f\u093e\u092f \u0926\u093f\u0932\u093e\u090f\u0902 \u090f\u0935\u0902 \u0906\u0930\u094b\u092a\u0940 \u0915\u094b \u0926\u0923\u094d\u0921\u093f\u0924 \u0915\u0930\u093e\u090f\u0902\u0964</div></div>
+<div class="np g16"><div class="n">2.</div><div class="t">\u0909\u0926\u092f\u092a\u0941\u0930 P.W.D. \u092e\u0947\u0902 \u0924\u0940\u0928 \u0938\u0902\u092d\u093e\u0917 \u0938\u094d\u0924\u0930\u0940\u092f \u0915\u093e\u0930\u094d\u092f\u093e\u0932\u092f \u0939\u0948\u0902 \u0915\u093f\u0928\u094d\u0924\u0941 \u0915\u094b\u0908 \u092d\u0940 \u0938\u0915\u094d\u0937\u092e \u092e\u0939\u093f\u0932\u093e \u0905\u0924\u094d\u092f\u093e\u091a\u093e\u0930 \u0928\u093f\u0935\u093e\u0930\u0923 \u0938\u092e\u093f\u0924\u093f \u0915\u093e\u0930\u094d\u092f\u0930\u0924 \u0928\u0939\u0940\u0902 \u0939\u0948\u0964 \u091c\u094b \u0938\u092e\u093f\u0924\u093f \u0939\u0948 \u0935\u0939 \u0905\u092a\u094d\u0930\u0936\u093f\u0915\u094d\u0937\u093f\u0924 \u090f\u0935\u0902 \u0905\u0928\u0941\u092d\u0935\u0939\u0940\u0928 \u0939\u0948\u0964 \u0910\u0938\u0940 \u092a\u0930\u093f\u0938\u094d\u0925\u093f\u0924\u093f\u092f\u094b\u0902 \u092e\u0947\u0902 \u0939\u092e \u092e\u0939\u093f\u0932\u093e \u0915\u093e\u0930\u094d\u092e\u093f\u0915\u094b\u0902 \u0915\u0947 \u0938\u0902\u0930\u0915\u094d\u0937\u0923 \u0915\u0940 \u0909\u091a\u093f\u0924 \u0935\u094d\u092f\u0935\u0938\u094d\u0925\u093e \u0928\u0939\u0940\u0902 \u0939\u0948\u0964 \u0906\u092a \u0939\u0938\u094d\u0924\u0915\u094d\u0937\u0947\u092a \u0915\u0930 \u0910\u0938\u0940 \u0935\u094d\u092f\u0935\u0938\u094d\u0925\u093e \u0928\u093f\u0930\u094d\u092e\u093f\u0924 \u0915\u0930\u093e\u090f\u0902 \u0924\u093e\u0915\u093f \u092d\u0935\u093f\u0937\u094d\u092f \u092e\u0947\u0902 \u0915\u094b\u0908 \u092d\u0940 \u092e\u0939\u093f\u0932\u093e \u0915\u093e\u0930\u094d\u092e\u093f\u0915 \u092a\u0940\u0921\u093c\u093f\u0924 \u0928 \u0939\u094b\u0935\u0947 \u0914\u0930 \u0905\u0928\u0941\u0924\u094b\u0937 \u0915\u0947 \u0932\u093f\u090f \u0909\u0938\u0947 \u0926\u0930-\u0926\u0930 \u0915\u0940 \u0920\u094b\u0915\u0930\u0947\u0902 \u0916\u093e\u0928\u0940 \u0928 \u092a\u0921\u093c\u0947\u0902\u0964</div></div>
+<p class="g20">\u092e\u0941\u091d\u0947 \u0906\u0936\u093e \u0939\u0940 \u0928\u0939\u0940\u0902, \u092a\u0942\u0930\u094d\u0923 \u0935\u093f\u0936\u094d\u0935\u093e\u0938 \u0939\u0948 \u0915\u093f \u0906\u092a \u0907\u0938 \u092a\u094d\u0930\u0915\u0930\u0923 \u092e\u0947\u0902 \u0939\u0938\u094d\u0924\u0915\u094d\u0937\u0947\u092a \u0915\u0930 \u0924\u0924\u094d\u0915\u093e\u0932 \u0930\u093e\u0939\u0924 \u092a\u094d\u0930\u0926\u093e\u0928 \u0915\u0930\u0947\u0902\u0917\u0940\u0964</p>
+<p class="r">\u092a\u094d\u0930\u093e\u0930\u094d\u0925\u093f\u0928\u0940</p><br/>
+<div class="sr"><div>\u0926\u093f\u0928\u093e\u0902\u0915: 24/12/2026</div><div class="srr">(\u092a\u094d\u0930\u0947\u092e\u0932\u0924\u093e \u091c\u0948\u0928)<br/>AAO, P.W.D. \u091c\u093c\u094b\u0928-II, \u0909\u0926\u092f\u092a\u0941\u0930</div></div>
+</body></html>"""
 
-<p class="r">प्रेषक: श्रीमती प्रेमलता जैन</p>
-<p class="r">अतिरिक्त सहायक प्रशासनिक अधिकारी</p>
-<p class="r gap10">P.W.D. ज़ोन-II, उदयपुर</p>
+tmp = os.path.join(OUT_E,"_tmp.html")
+with open(tmp,"w",encoding="utf-8") as f: f.write(PHTML)
 
-<p class="l">सेवा में,</p>
-<p class="l ind">माननीय डॉ॰ मंजू बाघमार</p>
-<p class="l ind">राज्य मंत्री, सार्वजनिक निर्माण विभाग (PWD),</p>
-<p class="l ind">महिला बाल विकास विभाग एवं बाल अधिकारिता विभाग,</p>
-<p class="l ind gap10">राजस्थान सरकार, जयपुर।</p>
+chrome=r"C:\Program Files\Google\Chrome\Application\chrome.exe"
+pdf_e=os.path.join(OUT_E,"MANJU_BAGHMAR_LETTER.pdf")
+uri="file:///"+tmp.replace("\\","/").replace(" ","%20")
 
-<p class="gap8"><span class="bold">विषय:-</span> प्रार्थी के विरुद्ध अधिशाषी अभियन्ता श्री अनिल खींची द्वारा दुर्व्यवहार की सम्यक् जाँच में विलम्ब — हस्तक्षेप बाबत।</p>
-
-<p class="l"><span class="bold">संदर्भ:</span> (1) प्रार्थिनी का दुर्व्यवहार से सम्बन्धित प्रस्तुत सम्पर्क-आवेदन दिनांक 07/12/2026 एवं</p>
-<p class="l ind">(2) दिनांक 18/12/2026 की महिला समिति में प्रस्तुत ज्ञापन।</p>
-<p class="l ind gap10">(3) उपरोक्त सुनवाई समिति की कार्यवाही के दुषित होने के सम्बन्ध में अधिशाषी अभियन्ता नगर वृत को प्रस्तुत अभ्यावेदन दिनांक 22/12/2026।</p>
-
-<p class="l gap8">महोदया,</p>
-<p class="l gap8">संदर्भित विषय में पीड़िता का संक्षिप्त निवेदन निम्नानुसार है —</p>
-
-<div class="np gap8">
-  <div class="n">1.</div>
-  <div class="t">दिनांक 07/12/2026 को मेरे अधिशाषी अभियन्ता अनिल खींची द्वारा अपने कक्ष में कतिपय स्टाफ के समक्ष दुर्व्यवहार किया गया। संभाग अधिकारी उदयपुर द्वारा इसी प्रकार की अन्य दुर्व्यवहार की घटना (जो कि Electric खण्ड, उदयपुर में मेरे पूर्व पदस्थापन से सम्बन्धित थी) के प्रकरण में शिथिलता और उदासीनता बरतने के अनुभव को संज्ञान में लेते हुए, मैंने सम्पर्क पोर्टल से अनुतोष पाने एवं आरोपी अधिकारी को दण्डित करने के उद्देश्य से शिकायत दर्ज कराई।</div>
-</div>
-
-<div class="np gap8">
-  <div class="n">2.</div>
-  <div class="t">महिला अत्याचार निवारण समिति, सा॰नि॰वि॰ संभाग प्रथम, उदयपुर ने दिनांक 18/12/2026 को 3:00 PM सुनवाई हेतु मुझे बुलाया था। किन्तु सुनवाई समिति के समक्ष आरोपी अधिकारी अपने समस्त स्टाफ के साथ (स्टाफ को समिति ने नहीं बुलाया था) उपस्थित हो गए। समिति के समक्ष भी दुर्व्यवहार किया, मुझे नीचे दिखाया, अपमानित किया और समस्त कार्यवाही को मानो स्वयं सञ्चालित किया।</div>
-</div>
-
-<div class="np gap8">
-  <div class="n">3.</div>
-  <div class="t">उपरोक्त दुषित सुनवाई का सम्पूर्ण विवरण आवेदन सहित अधिशाषी अभियन्ता नगर वृत को अवगत कराते हुए सम्पर्क पोर्टल पर भी निवेदित किया। आधुनिक संसाधनों (विडियो रिकॉर्डिंग) की मदद से निष्पक्ष सुनवाई पुनः कराई जाये। कार्यवाही के दोषपूर्ण होने के विस्तृत साक्ष्य संलग्न पत्र में उल्लेखित हैं।</div>
-</div>
-
-<div class="np gap16">
-  <div class="n">4.</div>
-  <div class="t">माननीय उपमुख्यमंत्री एवं आपके होते हुए मेरी जैसी कर्मठ अनुशासनीय कार्मिक के साथ महिला होने के नाते हर जगह धक्के खाने को विवश होना पड़ रहा है। इसी कारण विषय आपके संज्ञान में लाने के लिए पीड़िता विवश है।</div>
-</div>
-
-<p class="l gap8">प्रकरण में आपसे निवेदन निम्नानुसार है —</p>
-
-<div class="np gap8">
-  <div class="n">1.</div>
-  <div class="t">संदर्भित दुर्व्यवहार के सम्बन्ध में जयपुर से, अथवा आप जैसा उचित समझें, वैसी निष्पक्ष कमेटी से जाँच कराकर मुझे उचित न्याय दिलाएं एवं आरोपी को दण्डित कराएं।</div>
-</div>
-
-<div class="np gap16">
-  <div class="n">2.</div>
-  <div class="t">उदयपुर P.W.D. में तीन संभाग स्तरीय कार्यालय हैं किन्तु कोई भी सक्षम एवं सशक्त महिला अत्याचार निवारण समिति कार्यरत नहीं है। जो समिति है वह अप्रशिक्षित एवं अनुभवहीन है। ऐसी परिस्थितियों में हम महिला कार्मिकों के संरक्षण की उचित व्यवस्था नहीं है। आप हस्तक्षेप कर ऐसी व्यवस्था निर्मित कराएं ताकि भविष्य में कोई भी महिला कार्मिक पीड़ित न होवे और अनुतोष के लिए उसे दर-दर की ठोकरें खानी न पड़ें।</div>
-</div>
-
-<p class="gap20">मुझे आशा ही नहीं, पूर्ण विश्वास है कि आप इस प्रकरण में हस्तक्षेप कर तत्काल राहत प्रदान करेंगी।</p>
-
-<p class="r">प्रार्थिनी</p>
-<br/>
-<div class="sig-row">
-  <div>दिनांक: 24/12/2026</div>
-  <div class="sig-r">(प्रेमलता जैन)<br/>AAO, P.W.D. ज़ोन-II, उदयपुर</div>
-</div>
-
-</body>
-</html>
-"""
-
-# Write temp HTML, generate PDF, delete temp HTML
-tmp_html = os.path.join(OUT_E, "_tmp_print.html")
-with open(tmp_html, "w", encoding="utf-8") as f:
-    f.write(PRINT_HTML)
-
-chrome = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
-pdf_e  = os.path.join(OUT_E, "MANJU_BAGHMAR_LETTER.pdf")
-file_uri = "file:///" + tmp_html.replace("\\", "/").replace(" ", "%20")
-
-result = subprocess.run([
-    chrome,
-    "--headless=new",
-    "--disable-gpu",
-    "--no-sandbox",
+subprocess.run([chrome,"--headless=new","--disable-gpu","--no-sandbox",
     "--run-all-compositor-stages-before-draw",
-    f"--print-to-pdf={pdf_e}",
-    "--print-to-pdf-no-header",   # NO header/footer in PDF
-    file_uri
-], capture_output=True, timeout=30)
-
-import time; time.sleep(4)
-
-# Remove temp HTML (not an output)
-try: os.remove(tmp_html)
+    f"--print-to-pdf={pdf_e}","--print-to-pdf-no-header","--no-pdf-header-footer",uri],
+    capture_output=True, timeout=30)
+time.sleep(5)
+try: os.remove(tmp)
 except: pass
 
 if os.path.exists(pdf_e):
-    print(f"PDF  → {pdf_e}  ({os.path.getsize(pdf_e):,} bytes)")
-    # Copy to G: if available
+    print(f"PDF  -> {pdf_e}  ({os.path.getsize(pdf_e):,} bytes)")
     for d in OUT_DIRS:
-        if d != OUT_E:
-            pdf_copy = os.path.join(d, "MANJU_BAGHMAR_LETTER.pdf")
-            import shutil; shutil.copy2(pdf_e, pdf_copy)
-            print(f"PDF  → {pdf_copy}  ({os.path.getsize(pdf_copy):,} bytes)")
+        if d!=OUT_E:
+            import shutil; dst=os.path.join(d,"MANJU_BAGHMAR_LETTER.pdf")
+            shutil.copy2(pdf_e,dst); print(f"PDF  -> {dst}  ({os.path.getsize(dst):,} bytes)")
 else:
-    print("ERROR: PDF not generated. Chrome stderr:")
-    print(result.stderr.decode(errors="replace"))
+    print("ERROR: PDF not generated")
 
-print("\nOutputs: DOCX + PDF only. No HTML retained.")
+print("Done. DOCX + PDF only.")
