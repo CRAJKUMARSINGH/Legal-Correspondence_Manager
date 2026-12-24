@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Drafting Studio · प्रारूपण कक्ष — Legal Correspondence Manager</title>
+<!--
+  ─────────────────────────────────────────────────────────────────────────────
+  DRAFTING STUDIO  ·  प्रारूपण कक्ष
+  A self-contained, zero-dependency, no-build drafting console for the
+  Legal-Correspondence-Manager. It is the SINGLE SOURCE OF TRUTH for the
+  "parawise reply" composer: the React tab (see src/components/DraftingStudio.tsx)
+  embeds this very file, so the engine never forks.
+
+  ── What it does ─────────────────────────────────────────────────────────────
+  LEFT  pane = the drafting instruction: the retained para (as-is), your raw
+              notes, and the developed reply text.
+  RIGHT pane = the live, pixel-faithful A4 output (landscape for the parawise
+              reply, portrait for letters) exactly as it will print.
+
+  ── The unique engine: parawise numbering ────────────────────────────────────
+  Blocks carry a series:
+    A  → opening paragraphs        → A-1, A-2, A-3 …   (global counter)
+    N  → the notice's own paras    → (i), (ii), (iii)…  (counter per para)
+    B  → concluding paragraphs     → B-1, B-2, B-3 …   (global counter)
+  The original notice paras are always retained verbatim; only the reply is
+  numbered. This mirrors the department's accountant-general "parawise reply"
+  convention (A4 landscape, two-column table).
+
+  ── Standards ────────────────────────────────────────────────────────────────
+  UI tokens, type and document output follow DESIGN.md (§2 colour, §3 type,
+  §6 A4 black-and-white document contract). No new colours; the clay accent is
+  used once. No shadows outside the document sheet. No emoji.
+  ─────────────────────────────────────────────────────────────────────────────
+-->
+<style>
+:root{
+  --paper:#FBFAF7; --paper-2:#F4F1E8; --oat:#E9E2D2;
+  --ink:#15140F; --ink-2:#5A554A; --ink-3:#8A8377; --rule:#DED6C6;
+  --clay:#B04A2C; --clay-deep:#8B3720;
+  --sans:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --serif:"DM Serif Display","Source Serif 4",Georgia,"Times New Roman",serif;
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --deva:"Noto Serif Devanagari","Nirmala UI",Mangal,serif;
+  --rs:2px; --rb:3px; --rp:999px;
+}
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{
+  background:var(--paper); color:var(--ink); font-family:var(--sans);
+  font-size:16.5px; line-height:1.62; -webkit-font-smoothing:antialiased;
+}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0}
+textarea,input,select{font:inherit;color:inherit}
+.deva{font-family:var(--deva);font-size:1.08em;line-height:1.6}
+.eyebrow{
+  display:block;font-family:var(--mono);font-size:11px;font-weight:500;
+  text-transform:uppercase;letter-spacing:.16em;color:var(--ink-2);
+}
+#app{display:flex;flex-direction:column;height:100%}
+
+/* ── top bar ─────────────────────────────────────────────────────────────── */
+.topbar{
+  display:flex;align-items:center;gap:16px;flex-wrap:wrap;
+  padding:12px 20px;border-bottom:1px solid var(--rule);background:var(--paper);
+}
+.seal{
+  display:grid;place-items:center;width:30px;height:30px;border:1px solid var(--clay);
+  border-radius:var(--rs);font-family:var(--serif);font-size:19px;color:var(--clay);
+}
+.brand{display:flex;flex-direction:column;line-height:1.15}
+.brand b{font-family:var(--serif);font-weight:400;font-size:19px;letter-spacing:-.01em}
+.brand small{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3)}
+.spacer{flex:1 1 auto}
+.btn{
+  display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:8px 15px;
+  border-radius:var(--rp);font-size:13.5px;border:1px solid transparent;transition:background-color .15s ease,color .15s ease;
+}
+.btn-primary{background:var(--clay);color:#fff}
+.btn-primary:hover{background:var(--clay-deep)}
+.btn-ghost{border-color:var(--rule);color:var(--ink)}
+.btn-ghost:hover{background:var(--paper-2)}
+.btn-ghost:focus-visible,.btn-primary:focus-visible,.btn:focus-visible{outline:2px solid var(--clay);outline-offset:2px}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+
+/* ── doc tabs ────────────────────────────────────────────────────────────── */
+.doctabs{display:flex;gap:4px;padding:0 20px;border-bottom:1px solid var(--rule);background:var(--paper-2);overflow-x:auto}
+.doctab{
+  display:flex;flex-direction:column;gap:2px;padding:10px 18px 9px;border:1px solid transparent;
+  border-bottom:2px solid transparent;white-space:nowrap;color:var(--ink-2);
+}
+.doctab b{font-weight:500;font-size:14px}
+.doctab small{font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3)}
+.doctab[aria-selected="true"]{background:var(--paper);border-color:var(--rule);border-bottom-color:var(--clay);color:var(--ink)}
+
+/* ── split ───────────────────────────────────────────────────────────────── */
+.split{flex:1 1 auto;display:grid;grid-template-columns:var(--lw,minmax(360px,42%)) 1fr;min-height:0}
+.pane{min-width:0;min-height:0;display:flex;flex-direction:column}
+.pane-left{border-right:1px solid var(--rule);background:var(--paper)}
+.pane-right{background:var(--paper-2)}
+.pane-head{
+  display:flex;align-items:center;gap:10px;padding:10px 18px;
+  border-bottom:1px solid var(--rule);background:var(--paper);
+}
+.pane-head .hint{margin-left:auto;font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
+.scroll{overflow:auto;padding:18px}
+
+/* meta editor */
+.meta{border:1px solid var(--rule);border-radius:var(--rs);background:#fff;margin-bottom:14px}
+.meta>summary{cursor:pointer;padding:10px 14px;font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-2)}
+.meta[open]>summary{border-bottom:1px solid var(--rule)}
+.meta .grid{padding:14px;display:grid;gap:10px}
+.fld{display:grid;gap:5px}
+.fld label{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3)}
+textarea,input[type=text]{
+  width:100%;padding:9px 11px;background:var(--paper);border:1px solid var(--rule);
+  border-radius:var(--rs);font-size:14.5px;line-height:1.55;resize:vertical;
+}
+textarea:focus,input[type=text]:focus{outline:2px solid var(--clay);outline-offset:1px;border-color:var(--rule)}
+textarea.deva,input.deva{font-family:var(--deva);font-size:15.5px}
+
+/* block card */
+.block{border:1px solid var(--rule);border-radius:var(--rs);background:#fff;margin-bottom:14px}
+.block-head{display:flex;align-items:center;gap:9px;padding:9px 12px;border-bottom:1px solid var(--rule);background:var(--paper-2)}
+.series{
+  display:grid;place-items:center;min-width:26px;height:22px;padding:0 7px;border-radius:var(--rp);
+  font-family:var(--mono);font-size:11px;letter-spacing:.06em;background:var(--oat);color:#4B4232;
+}
+.block-head input.blk-label{flex:1 1 auto;min-width:0;padding:4px 8px;background:transparent;border:1px solid transparent;font-size:13.5px;font-weight:500}
+.block-head input.blk-label:hover{border-color:var(--rule)}
+.icon-btn{display:grid;place-items:center;width:26px;height:26px;border-radius:var(--rp);color:var(--ink-3)}
+.icon-btn:hover{background:var(--paper-2);color:var(--clay)}
+.block-body{padding:12px;display:grid;gap:11px}
+.sub{display:grid;gap:4px}
+.sub .cap{display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3)}
+.sub.src textarea{background:var(--paper-2)}
+.sub.notes textarea{border-style:dashed}
+.addbar{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 20px}
+
+/* ── document sheet ──────────────────────────────────────────────────────── */
+.sheetwrap{display:flex;justify-content:center;padding:24px}
+.a4-page{
+  background:#fff;color:#000;margin:0 auto;
+  box-shadow:0 1px 0 var(--rule),0 24px 48px -34px rgba(30,24,12,.45);
+}
+@media screen{
+  .a4-page.portrait{width:210mm;min-height:297mm;padding:.748in .748in .590in .748in}
+  .a4-page.landscape{width:297mm;min-height:210mm;padding:.590in .748in .590in .748in}
+}
+/* §6 document text contract — shared with src/lib/printStandards.ts */
+.lcm-doc{font-size:12pt;line-height:15pt;color:#000}
+.lcm-doc p{margin:0;padding:0}
+.lcm-date,.lcm-ref{line-height:14pt}
+.lcm-addr-sub{margin-left:.315in}
+.lcm-heading{font-size:12pt;font-weight:bold}
+.lcm-body{white-space:pre-wrap;text-align:justify}
+.lcm-doc.deva{font-family:Mangal,"Nirmala UI","Noto Serif Devanagari",serif;font-size:12pt;line-height:15pt}
+.lcm-sign{text-align:right;margin-top:24pt;page-break-inside:avoid}
+.lcm-sign-space{height:36pt}
+.lcm-sign-line{display:inline-block;min-width:2.2in;height:0;border-bottom:.5pt solid #000}
+.sig-name{font-weight:bold}
+.lcm-cc{margin-top:16pt;font-weight:bold}
+.lcm-fn{margin-top:10pt;font-size:10pt;line-height:13pt}
+
+/* parawise table (A4 landscape) */
+.pw-table{width:100%;border-collapse:collapse;font-size:10.5pt;line-height:14pt}
+.pw-table th{
+  font-size:10pt;text-align:left;padding:6pt 8pt;border:.5pt solid #000;
+  background:#fff;font-weight:bold;line-height:13pt;
+}
+.pw-table td{padding:6pt 8pt;border:.5pt solid #000;vertical-align:top}
+.pw-table td.pw-src{width:44%;white-space:pre-wrap;text-align:justify;color:#000}
+.pw-table td.pw-rep{white-space:pre-wrap;text-align:justify}
+.pw-num{font-weight:bold;margin-right:4pt}
+.pw-lit{font-weight:bold}
+
+/* ── print ───────────────────────────────────────────────────────────────── */
+@media print{
+  .topbar,.doctabs,.pane-left,.pane-head,.hint{display:none !important}
+  html,body,#app{height:auto;background:#fff}
+  .split{display:block}
+  .pane-right{background:#fff}
+  .scroll{padding:0;overflow:visible}
+  .sheetwrap{padding:0}
+  .a4-page{box-shadow:none;margin:0;width:auto;min-height:0;padding:0}
+  body *{box-shadow:none !important;text-shadow:none !important}
+  @page{size:A4 portrait;margin:.748in .748in .590in .748in;marks:none}
+}
+@media (max-width:960px){
+  .split{grid-template-columns:1fr}
+  .pane-left{border-right:0;border-bottom:1px solid var(--rule)}
+  .a4-page{width:auto;min-width:0}
+}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+</style>
+<!-- orientation override — rewritten on every paint() so the print @page always
+     matches the active document (portrait letter vs landscape parawise reply) -->
+<style id="page-rule"></style>
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <span class="seal" aria-hidden="true">§</span>
+    <div class="brand">
+      <b>Drafting Studio</b>
+      <small>प्रारूपण कक्ष · parawise reply engine</small>
+    </div>
+    <span class="spacer"></span>
+    <button class="btn btn-ghost" id="btn-json" title="Export / import the whole matter as JSON">JSON</button>
+    <button class="btn btn-ghost" id="btn-doc" title="Download the active document as a Word-compatible .doc">Download .doc</button>
+    <button class="btn btn-ghost" id="btn-copy" title="Copy the active document markup">Copy</button>
+    <button class="btn btn-ghost" id="btn-reset" title="Restore the preloaded matter">Reset</button>
+    <button class="btn btn-primary" id="btn-print" title="Print / save as PDF (Ctrl+P)">Print / PDF</button>
+    <button class="btn btn-ghost" id="btn-lang" title="Interface language">EN</button>
+  </header>
+
+  <nav class="doctabs" id="doctabs" role="tablist" aria-label="Documents"></nav>
+
+  <div class="split" id="split">
+    <section class="pane pane-left" aria-label="Drafting instruction">
+      <div class="pane-head">
+        <span class="eyebrow">§ 01 — आपके निर्देश</span>
+        <span class="hint" id="lefthint"></span>
+      </div>
+      <div class="scroll" id="editor"></div>
+    </section>
+    <section class="pane pane-right" aria-label="Live output">
+      <div class="pane-head">
+        <span class="eyebrow">§ 02 — आउटपुट (यथावत् दृश्य)</span>
+        <span class="hint" id="righthint"></span>
+      </div>
+      <div class="scroll"><div class="sheetwrap"><div id="sheet"></div></div></div>
+    </section>
+  </div>
+</div>
+
+<script id="matter-preload" type="application/json">
+{
+  "matter": "SHOW-CAUSE-PREMLATA",
+  "title": "प्रेमलता जैन — कार्यालय आदेश क्रमांक 1180 दिनांक 18.12.2026 का बिन्दुवार उत्तर",
+  "_note": "Scaffold preload. The matter is filled piecemeal and revised many times; every edit is persisted to localStorage (lcm.draftingStudio.v2). Retained (मूल) paras are paste-verbatim; developed reply drives the A4 output. The 'notes' fields carry the point-wise notes verbatim from SHOW.xlsx Sheet 1 (column groups: SE LETTER, PRIMARY OBJECTION, BUDGET, BILL, CHARGE REMINDER, BINDU 4, BINDU 5, NICHE KI TIPPANI, NO LINK).",
+  "documents": [
+    {
+      "id": "reply-1180",
+      "tab": "बिन्दुवार उत्तर (1180)",
+      "kind": "parawise",
+      "meta": {
+        "title": "बिन्दुवार उत्तर (Pointwise Reply)",
+        "dateLine": "दिनांक: __________",
+        "refLine": "संदर्भ: कार्यालय अधिशासी अभियंता, सा.नि.वि. जिला खण्ड द्वितीय, उदयपुर का क्रमांक 1180 दिनांक 18.12.2026।",
+        "addressee": [],
+        "subject": "विषय: आपके कार्यालय क्रमांक 1180 दिनांक 18.12.2026 (राजकीय दायित्वों के निर्वहन में लापरवाही एवं कार्यों में अनावश्यक विलंब के संबंध में) का बिन्दुवार लिखित उत्तर।",
+        "copyTo": [],
+        "annexure": [],
+        "lang": "hi"
+      },
+      "blocks": [
+        {
+          "id": "a0",
+          "series": "A",
+          "sourceLabel": "मूल पत्र का प्रारंभिक अनुच्छेद (यथावत्) — के अभिकथन पर प्रारम्भिक आपत्तियाँ",
+          "sourceText": "",
+          "notes": "PRIMARY OBJECTION\nPrathamik aapatti\nDurbhavana\nPratishodh\nPurvagrah se grasit ho kar yah patra likha gya hai\nJo mujh jaise aagyakari daksh anyshashit karmik ko koi bhi vidhik hani nahin phucha sakta\nMujhe purn viswas hai\nAise",
+          "reply": "प्राथमिक आपत्ति — सादर निवेदन है कि विषयक पत्र सर्वथा पूर्वाग्रह (prejudice), दुर्भावना (malice) एवं प्रतिशोध (retaliation) से ग्रस्त होकर, किसी तथ्यात्मक आधार के अभाव में लिखा गया है; इसे एक प्रतिक्रिया-स्वरूप (counter-blast) पत्र के रूप में ही समझा जा सकता है।\n\nयह पत्र मेरे द्वारा कार्यस्थल उत्पीड़न की तत्काल शिकायत दर्ज कराये जाने (सैम्पर्क पोर्टल परिवाद संख्या 122607129678238 दिनांक 07.12.2026) तथा कार्य-विभाजन आदेश क्रमांक 1165 के विरुद्ध मेरी आपत्ति का चरम परिणाम है, न कि किसी वास्तविक विभागीय अनियमितता का।\n\nइस प्रकरण में विलंब यदि किसी भी स्तर पर हुआ है तो उसके मूल कारण की गहन जाँच कराया जाना आवश्यक है; तथा नियमानुसार श्रीमान का तत्काल हस्तक्षेप एक वैधानिक कर्तव्य है, मुझ पर कृपा (उपकार) नहीं।\n\nअन्ततः, यह कार्यालय एक लोकतांत्रिक सरकारी संस्थान है, श्रीमान की निजी कंपनी अथवा जागीर नहीं; किसी भी आज्ञाकारी एवं दक्ष कर्मिक को केवल इस आधार पर कोई विधिक हानि नहीं पहुँचायी जा सकती।"
+        },
+        {
+          "id": "n1",
+          "series": "N",
+          "sourceLabel": "बिन्दु 1 — वित्तीय बजट निर्धारित समय पर तैयार नहीं किया जाना",
+          "sourceText": "",
+          "notes": "BUDGET\nShriman gustakhi na samjhe me to kewal Budget k liye prapt manNiya CE k nirdesh hi ullikhit kar rhi hun\nLipikiy sahyog aur samanvay us draft kar krna tha jiski taiyari samuchit samikha k uprant aapne/ ta ne aur any abhiyantaon ne athwa da ne prarup taiyar kiya ho\nMujhe koi bhi aisi draft aur pandulipi kabhi uplabdh nahi karwayi\nEske bavjud division k karyon se anbhigya coputer operator ki madad se jo ki excel ganma me daksh tha\nUsse budget prastav ko prastut krna meri vivashata rahi\nMeri budget prastuti dinank ffgggggghh thi\nEske paschat mujhe gyat nhi hai ki kis tarah aap dwara u hchadhikariyon se kb samiksha ki\nEs vishay me koi deri yadi huyi hai to eske karan ka anusandhan shriman ko gahanta se krna chahiye\nMe eske liye uttardayi nahin hun\nPandulipi taiyar krne me huyi pareshani vibhag ke asahyog ka jo anubhav mujhe huwa vah es jawab ki vishay vastu na hone se me ullekh se bachna uchit samajhti hun\nBudget banane ki prakriya varnit krun to yah meri dhrishtata samajhi javegi parantu budget k liye jaru manniya mukhya abhiyanta k patra ke pratham para me aap shriman ko no nirdesh diye gate hain uske anusar ,,,,,, mera dayitwa to matra lipikiy sahyog aur sankalan ka hi tha … mujhe charj me uplabdh drashtigichar files me computer me vgat varshon me oreshit budget aur review nadarad tha>>> mere barambar nivadan k bad bhi aapne uplabdh na karwaye na da ne ruchi li …. Ce k nirdesh aur owd niyamo k tahat samiksha se taiyar koi draft uplabdh na karwata gya…. Ulta dabav banaya gaya ( es vishay ki vistrat vivaran aap dwara mere prati durvyavahar ki lambit janch prakaran me varnit kar chuki hun jise es jawab ke sath sanlagn bhi kar rahi hun taki sanad rhe)\nSankshep me har tarah ke asahyog k bavzud budget taiyar kar ( Bhagwati computer se jis din aapne mujhe vilamb se soft copy uplabdh karayi us saturday k bad next witkind day ko maine aapko budget ka draft taiyar kar aavashk checking aur sanshidhan k liye submit kar diye the)\nEs dakshata ko nazarandaz kar mujhe vilamb k liye dishi thahrana ek safed jhuth hai jiska spashtikaran shuny hai\n\n[CE NIRDESH FOR BUDGET — मुख्य अभियंता कार्यालय, जयपुर क्रमांक प.67(ब)अनु-2/2022-2023/शै-409 दिनांक 28.09.2026; वित्त विभाग परिपत्र क्रमांक प.4(84)/वित्त-1(1)आव्य/2026 दिनांक 15.09.2026; प्रपत्र (क-1); कार्यवार प्रगति/SOP सूची दि. 05.10.2026 से 26.10.2026 तक]\n\nBUDGET POINT — BUDGET PREPARATION IS NOT A SIMPLE EXCEL DATA MANIPULATION; IT HAS ACTUAL KNOWLEDGE BASED WORKWISE FINANCIAL PLANNING WHICH IS READ ALONG WITH PROGRESS DELAY OF ONGOING WORKS AND CORRESPONDENCE IN VOGUE WITH CONTRACTOR FOR EACH AGREEMENT THEREIN\n\n[LIVE FACTS — बजट का प्रारूप (format) एवं पूर्व वर्ष के बजट की सॉफ्ट कॉपी श्रीमान द्वारा मात्र 30.10.2026 को भगवती कंप्यूटर के माध्यम से उपलब्ध करायी गई; 31.10.2026 एवं 01.11.2026 अवकाश दिवस; प्रार्थी द्वारा बजट 02.11.2026 को प्रस्तुत; प्रार्थी का कार्य मात्र Excel data manipulation; वही बजट in toto मुख्य कार्यालय को प्रेषित। CE आदेश (28.09.2026) के प्रथम दो पैरा — बजट = कार्यवार वित्तीय नियोजन, अभियंता + मण्डल/फण्डीय लेखाकार की संयुक्त टीम (joint exercise); यह आदेश श्रीमान द्वारा कभी पालित नहीं किया गया]\n\n[CLARIFICATION — XEN एवं सहायक अभियंता द्वारा बजट पर कोई चर्चा तक नहीं; किसी के द्वारा कोई पांडुलिपि/draft तैयार ही नहीं किया गया; प्रार्थी को कोई draft नहीं मिला → अतः 'संशोधन' का निर्देश अप्रसंगिक; प्रार्थी का कथन शर्तसापेक्ष — 'यदि श्रीमान द्वारा कोई विश्लेषित बजट-प्रारूप दिया जाता, तो कार्य केवल उसका कंप्यूटर टंकण कराना तथा निर्दिष्ट संशोधनों का समावेश करना मात्र होता']",
+          "reply": "प्राथमिक रूप से यह स्पष्ट करना आवश्यक है कि आय-व्ययक (बजट अनुमान) तैयार करना कोई साधारण Excel datasheet manipulation नहीं, अपितु ज्ञान-आधारित एवं कार्यवार (work-wise) वित्तीय नियोजन (financial planning) का कार्य है; इसमें प्रत्येक कार्य/परियोजना के अन्तर्गत चालू कार्यों की प्रगति एवं विलंब तथा प्रत्येक समझौते (agreement) के संदर्भ में ठेकेदारों के साथ चल रहे पत्राचार को साथ-साथ पढ़कर (read along with) ही अनुमान निर्धारित किया जाता है।\n\nमाननीय मुख्य अभियंता कार्यालय, जयपुर के क्रमांक प.67(ब)अनु-2/2022-2023/शै-409 दिनांक 28.09.2026 (संदर्भ — वित्त विभाग परिपत्र क्रमांक प.4(84)/वित्त-1(1)आव्य/2026 दिनांक 15.09.2026) के प्रथम दो पैराओं के अनुसार संशोधित अनुमान 2026-2027 एवं बजट अनुमान 2027-2028 का प्रस्ताव IFMS के A&P Sanction/WAM Module पर निर्धारित प्रपत्र-7(अ) एवं 7(ब) में कार्यवार विवरण (दाये आईडी, जीव नम्बर, प्रशासनिक/तकनीकी स्वीकृति का प्रसंग, लागत, कार्य प्रारंभ से मार्च 2026 तक कुल व्यय, संशोधित अनुमान 2026-27 एवं बजट अनुमान 2027-28) सहित प्रस्तुत किया जाना है तथा प्रपत्र के समस्त कॉलमों की पूर्णता अनिवार्य है।\n\nउक्त आदेश के प्रथम दो पैराओं से यह भी स्पष्ट है कि यह सम्पूर्ण कार्य अत्यंत जटिल (complex) एवं बहु-विभागीय (multi-disciplinary) है, जिसका निर्धारण चालू कार्यों की भौतिक प्रगति, शेष कार्यों का प्रावधान, स्वीकृतियों एवं ठेकेदारों के ज्ञात व्यय के आधार पर संबंधित अभियंता (Engineer) तथा संबंधित मण्डल/फण्डीय लेखाकार (Divisional/Fund Accountant) की संयुक्त टीम (joint exercise) द्वारा किया जाना अपेक्षित है।\n\nप्रार्थी एक अतिरिक्त प्रशासनिक अधिकारी (AAO) है, जिसे इस कार्य में अभियन्ताओं एवं लेखाकारों से भिन्न केवल लिपिकीय (clerical) कार्य सौंपा गया; मुख्य अभियंता के उक्त आदेश द्वारा अनिवार्य 'अभियंता + मण्डल लेखाकार की संयुक्त टीम' की व्यवस्था — जिसे सुनिश्चित करने का दायित्व कार्यालय प्रमुख (श्रीमान) का था — उनके द्वारा कभी पालित (complied) नहीं की गई।\n\nIRONY देखिये — श्रीमान द्वारा बजट का प्रारूप (format) तथा पूर्व वर्ष के बजट की सॉफ्ट कॉपी मात्र 30.10.2026 को, और वह भी भगवती कंप्यूटर (Bhagwati Computer) के माध्यम से, उपलब्ध करायी गई; दिनांक 31.10.2026 एवं 01.11.2026 अवकाश दिवस थे; तदनुसार कार्य-विभाजन के अनुसार केवल लिपिकीय दायित्व (आँकड़ों का संकलन एवं कंप्यूटर टंकण) के निर्वहन हेतु प्रार्थी ने अगले कार्य दिवस 02.11.2026 को ही बजट आवश्यक जाँच एवं संशोधन हेतु प्रस्तुत कर दिया — अर्थात् प्रार्थी के स्तर पर कोई भी विलंब नहीं हुआ।\n\nयह भी उल्लेखनीय है कि प्रार्थी का कार्य मात्र Excel आधारित आँकड़ों का संकलन (clerical data compilation) था; और IRONY यह है कि प्रार्थी द्वारा तैयार किया गया वही बजट ज्यों का त्यों (in toto) मुख्य कार्यालय (Chief Office) को प्रेषित कर दिया गया — जिससे यह प्रमाणित होता है कि प्रार्थी के स्तर पर कोई त्रुटि अथवा कमी नहीं थी, अपितु श्रीमान द्वारा निर्दिष्ट संयुक्त टीम-प्रक्रिया का ही कोई अनुपालन नहीं किया गया।\n\nस्पष्टत: मुख्य अभियंता (XEN) एवं सहायक अभियंता (Assistant Engineers) द्वारा बजट निर्माण पर कोई चर्चा तक नहीं की गई; किसी के द्वारा कोई पांडुलिपि (manuscript)/draft तैयार ही नहीं किया गया; और न ही प्रार्थी को कोई draft कभी उपलब्ध कराया गया — तदनुसार 'संशोधन' का निर्देश स्वयं ही अप्रसंगिक (inapplicable/irrelevant) हो जाता है। कार्य-विभाजन के अनुसार प्रार्थी का दायित्व तो केवल यही था कि यदि श्रीमान द्वारा कोई विश्लेषित बजट-प्रारूप (analyzed draft) उपलब्ध कराया जाता, तो उसका कंप्यूटर टंकण कराना तथा श्रीमान द्वारा निर्दिष्ट (indicated) संशोधनों का समावेश करना — इतना मात्र होता; पांडुलिपि/draft तथा पूर्व वर्षों के अनुमान एवं अभिलेख मुझे कभी उपलब्ध नहीं कराये गये, लिपिकीय सहयोग एवं समन्वय भी उपलब्ध नहीं कराया गया, तथा अभ्यस्त (proficient) कंप्यूटर ऑपरेटर उपलब्ध न होने के कारण मजबूरीवश अनभिज्ञ सहायक की सहायता लेना मेरी विवशता रही।\n\nयह भी सादर अवगत कराना है कि इस सम्पूर्ण बजट-प्रक्रिया में किसी भी सहायक अभियंता (Assistant Engineer) से कार्यवार इनपुट नहीं माँगा गया, किसी अभियंता अथवा कर्मचारी द्वारा कोई पांडुलिपि (manuscript) अथवा विश्लेषण (analysis) तैयार ही नहीं किया गया, तथा कोई मूल अभिलेख (records) अथवा पूर्व वर्ष की तुलना समीक्षा हेतु संकलित भी नहीं किया गया; सम्पूर्ण प्रक्रिया मात्र पूर्व वर्ष के आँकड़ों एवं सूत्र-आधारित (formula-based) अनुमानों की कंप्यूटर डेटा-एंट्री (data-entry) तक सीमित रही। अर्थात् कार्यालय में बजट का कोई विश्लेषित प्रारूप (analyzed draft) किसी भी स्तर पर विद्यमान ही नहीं था। जब किसी अभियंता अथवा श्रीमान द्वारा कोई बजट-प्रारूप/पांडुलिपि तैयार ही नहीं किया गया, तो प्रार्थी को कोई 'संशोधन' निर्देश प्राप्त होना किसी भी स्थिति में सम्भव ही नहीं था; अतः बजट-निर्माण के नाम पर प्रार्थी पर आरोपित लापरवाही एवं विलंब का आधार ही शून्य (non est) है।\n\nअतः यह स्पष्ट करना अनिवार्य है कि कार्य-विभाजन के अनुसार मेरा दायित्व केवल यही था कि श्रीमान द्वारा कोई विश्लेषित बजट-प्रारूप उपलब्ध कराये जाने पर उसका कंप्यूटर टंकण कराना तथा निर्दिष्ट संशोधनों को सम्मिलित करना मात्र; चूँकि कोई draft किसी के द्वारा तैयार अथवा उपलब्ध ही नहीं कराया गया, अतः 'संशोधन' का निर्देश अप्रसंगिक (inapplicable) है; इस ज्ञान-आधारित कार्य में मेरे कारण विलंब हुआ कहना निराधार अभिकथन है जिसका स्पष्टीकरण शून्य है। और यदि आज भी यह माना जाता है कि सम्पूर्ण बजट अकेले तैयार करना मेरी ही जिम्मेदारी थी, तो मैं साहसपूर्वक कहना चाहूँगी कि यह माननीय मुख्य अभियंता के निर्देशों को अंदेखा (disregard) करना होगा। विलंब का वास्तविक कारण विभाग की असहयोगता रही, जिसकी गहन जाँच करायी जानी चाहिये तथा मैं इसके लिये उत्तरदायी नहीं हूँ।"
+        },
+        {
+          "id": "n2",
+          "series": "N",
+          "sourceLabel": "बिन्दु 2 — ठेकेदारों के बिल का भुगतान निर्धारित समय पर नहीं किया जाना",
+          "sourceText": "",
+          "notes": "BILL\nPhysical MB aur note sheet par parret bill ko do shereniya hain\nShriman ko vidit hongi\nWirk order system se\nAur Mb system se\nA - wirk order system ki prapt hote hi 6 hors me hi bill ki pravishti kar di gyi\nB- mb system k case me EMB ka spproved abstract prapt hote hi 3 hours me oravishti aavashyak rup se kar du gyi hai\nEMb aur physical mb ki rashi ke susangat na hone par bill system dwara accept nhi hota",
+          "reply": "बिन्दु 2 के अन्तर्गत यह सादर स्पष्ट करना है कि कार्यालय में ठेकेदारों के बिल की प्रविष्टि एवं भुगतान दो पृथक प्रणालियों से होता है — (क) वर्क ऑर्डर प्रणाली (Work Order System) तथा (ख) एम.बी. प्रणाली (MB System); यह तथ्य श्रीमान को सुपरिचित (vidit) है।\n\n(क) वर्क ऑर्डर प्रणाली के प्रकरण में बिल प्राप्त होते ही मात्र 06 घंटों के भीतर ही बिल की प्रविष्टि कर दी जाती है।\n\n(ख) एम.बी. प्रणाली के प्रकरण में मान्य/स्वीकृत EMB आब्स्ट्रैक्ट (approved abstract) प्राप्त होते ही 03 घंटों के भीतर आवश्यक प्रविष्टि कर दी जाती है।\n\nयह भी उल्लेखनीय है कि EMB तथा भौतिक एम.बी. (Physical MB) की राशि में सुसंगतता (tally) न होने पर बिल प्रणाली द्वारा वह बिल स्वीकार ही नहीं किया जाता; अर्थात् सम्पूर्ण प्रक्रिया प्रणाली-आधारित (system-driven) एवं भौतिक एम.बी. पर आधारित है, प्रार्थी के व्यक्तिगत नियंत्रण में नहीं।\n\nअतः प्रार्थी के स्तर पर किसी भी बिल की प्रविष्टि में किसी प्रकार का विलंब नहीं किया गया; यदि कहीं विलंब हुआ तो उसका कारण भौतिक एम.बी./आब्स्ट्रैक्ट उपलब्ध न होना अथवा राशि में असंगति रहा, जिसकी गहन जाँच करायी जानी चाहिये।"
+        },
+        {
+          "id": "n3",
+          "series": "N",
+          "sourceLabel": "बिन्दु 3 — FD Paid Id सम्बंधित कार्यवाही में अनावश्यक विलंब",
+          "sourceText": "",
+          "notes": "CHARGE REMINDER\nKartalay ek loktantrik sarkari oratishthan hai\nShriman ki niji company ya jagir nhi hai\nAap deara kary vibhajan aadesh dinank 7 ki krum me meri cimpl ke krum me\nEs vishay me niyamanusar mere samvaidhanik adhikaron ki rajsha k liye uchchadhikariyon k sangyan me yah vishay mere dwara laya gaya hai jagan se samuchit marg darshan orapt hone par hi uski palna sambhav hai",
+          "reply": "बिन्दु 3 के सम्बन्ध में सादर निवेदन है कि यह कार्यालय एक लोकतांत्रिक सरकारी संस्थान है; यह श्रीमान की निजी कंपनी अथवा जागीर नहीं है, जहाँ किसी निर्दोष कर्मिक के विरुद्ध एकपक्षीय आरोप लगाकर दबाव बनाया जा सके।\n\nश्रीमान द्वारा जारी कार्य-विभाजन आदेश दिनांक 07 तथा कार्यालय आदेश क्रमांक 1165 दिनांक 09.12.2026 के क्रम में मेरी परिवाद के क्रम में मैंने नियमानुसार उच्चाधिकारियों के समक्ष यह विषय इसलिये उपस्थित किया है कि मेरे संवैधानिक अधिकारों की रक्षा हो सके; तथा जब तक उच्चाधिकारियों से समुचित मार्गदर्शन/आदेश प्राप्त नहीं होते, तब तक इसकी पालना करना सम्भव नहीं है।\n\nअतः बिन्दु 3 के आधार पर प्रार्थी पर आरोपित लापरवाही पूर्णतः निराधार है तथा इसकी सत्यता की गहन जाँच करायी जानी चाहिये।"
+        },
+        {
+          "id": "n4",
+          "series": "N",
+          "sourceLabel": "बिन्दु 4 — NIT निर्धारित समय पर ओपन न करना, चालान की जानकारी न रखना, गलत मद में चढ़ाना",
+          "sourceText": "",
+          "notes": "BINDU 4\nBindu 4 ki vishay vastu spasht nahi hai\nKis mad me kis nit ki kis rashi me kya gaalti huyi aur yah galti kisne ki krapaya spasht ullekh kr sket tab hi soashtikaran dena sambhav hai\nShriman ko spasht krna chahungi ki egrass aur rms challan prakriya me budget head ka chayan sadev jama karta dwara kiya jata hai\nAdhohastaksharkarta dwara kabhi kisi bhi samvedak ke pratinidhi rup me  jama nhi karwayi\nNa mera dayitva hai\nAarop ki sankhya badhane k liye kuch bhi likhna aapke star par uchit pratit nhi hota\n\nNO LINK\nIN FACT ES BINDU KA ULLEKH KAR STAFF DWARA AS NHI DENE BILL NOTE SHEET KO AADHA ADHURA BINA PERCENTILE PROGERESS AUR ANY KAYI YOJANA BADDH ASAHYOG  PAR PARDA DALNA CHAHTE HAIN\nPORTAL KE CONFIGURATION KOINA SUCHNA BARAMBAR BADALNE  AADI KE BINDU BHI ESI SE SAMBANDHIT HAIN",
+          "reply": "बिन्दु 4 की विषय-वस्तु ही स्पष्ट (specific) नहीं है — न किसी मद/हेड (head) का उल्लेख, न निविदा (NIT) की संख्या, न राशि, न कथित त्रुटि का स्वरूप, और न ही यह कि वह त्रुटि किसने की तथा किस नियम की अवहेलना हुई; ऐसी अस्पष्ट (vague) स्थिति में किसी सारगर्भित स्पष्टीकरण का देना सम्भव नहीं है। कृपया तथ्यों एवं प्रकरणों का स्पष्ट उल्लेख करने की कृपा की जावे, तब उनका स्पष्टीकरण सादर दिया जावेगा।\n\ne-grass एवं RMS चालान प्रक्रिया के सम्बन्ध में यह स्पष्ट करना है कि इस प्रक्रिया में बजट-हेड (budget head) का चयन सदैव चालान जमा कराने वाले (जमाकर्ता) द्वारा ही किया जाता है; प्रार्थी द्वारा कभी भी किसी व्यापारी/सम्बद्ध व्यक्ति के प्रतिनिधि के रूप में कोई चालान जमा नहीं कराया गया, तथा यह प्रार्थी का कार्य/दायित्व भी नहीं है।\n\nयह भी निवेदित है कि केवल आरोपों की संख्या बढ़ाने के उद्देश्य से किसी भी प्रकार की अस्थापित (baseless) बातें लिखा जाना श्रीमान के स्तर पर उचित प्रतीत नहीं होता।\n\n(NO LINK) इसके अतिरिक्त यह भी उजागर करना अनिवार्य है कि इस बिन्दु का उल्लेख करके बिल की नोट-शीट को आधा-अधूरा, प्रतिशत प्रगति (percentile progress) एवं अन्य योजनाओं के विवरण के बिना छोड़े जाने तथा अन्य असहयोगों पर पर्दा डालने का प्रयास किया जा रहा है; पोर्टल के configuration एवं सूचनाओं को बारम्बार बदलने से सम्बंधित बिन्दु भी इसी अनासंगता (no-link) से सम्बंधित हैं।"
+        },
+        {
+          "id": "n5",
+          "series": "N",
+          "sourceLabel": "बिन्दु 5 — विभागीय कार्यों को समय सीमा में पूर्ण नहीं करना",
+          "sourceText": "",
+          "notes": "BINDU 5\nBindu 5 ki vishay vastu aspasht hai to the point bhi nhi hai\nParantu me apne vishay me spasht kar dun kimpratyek vibhagiy kary mere dwara shigratishisghr sampann kiya jata raha aur bhavisha me bhi usu dakshata se twarit gati se kary nishpadan ka me liye me shri man ko aashwast karti hun",
+          "reply": "बिन्दु 5 की विषय-वस्तु अस्पष्ट तथा सर्वथा अप्रासंगिक (not to the point) है; किसी विशिष्ट कार्य अथवा तिथि का उल्लेख न होने के कारण इस पर कोई सारगर्भित उत्तर देना सम्भव नहीं है।\n\nतथापि सादर स्पष्ट कर देना चाहूँगी कि मेरे द्वारा प्रत्येक विभागीय कार्य सदैव अत्यंत शीघ्र, पूर्ण दक्षता एवं निर्धारित समय-सीमा के भीतर सम्पन्न किया जाता रहा है; भविष्य में भी उसी दक्षता तथा त्वरित गति से कार्य-निष्पादन का आश्वासन मैं श्रीमान को देती हूँ।\n\nअतः बिन्दु 5 के आधार पर प्रार्थी पर लगाया गया कोई भी आरोप निराधार एवं निरस्त करने योग्य है।"
+        },
+        {
+          "id": "n6",
+          "series": "N",
+          "sourceLabel": "मूल पत्र का समापन अनुच्छेद-1 (यथावत्) — आदेश 1165 के पालन न होने संबंधी अभिकथन",
+          "sourceText": "",
+          "notes": "NICHE KI TIPPANI\nLimited staff hone k bavzjud\nAapki mere karya ki samikha ya to purvagrah grast hai athwa aap prakriya se anbhigya hokar aankh michkat otp dete hain\nAapka asp jane\nMeri kartavyanishtha meri raksha kregi",
+          "reply": "सीमित स्टाफ (limited staff) होने के बावजूद मेरे द्वारा समस्त कार्य पूर्ण निष्ठा एवं मनोयोग से निष्पादित किये गये।\n\nश्रीमान द्वारा मेरे कार्य की जो समीक्षा की जा रही है, वह या तो पूर्वाग्रह-ग्रस्त (prejudice) है, अथवा श्रीमान प्रक्रिया से अनभिज्ञ रहते हुए बिना समुचित जाँच आँख मिचकाते हुए OTP उपलब्ध करते जा रहे हैं।\n\nश्रीमान के स्तर एवं पद की गरिमा को जानते हुए भी मुझे पूर्ण विश्वास है कि मेरी कर्तव्यनिष्ठा ही अंततः मेरी रक्षा करेगी।"
+        },
+        {
+          "id": "n7",
+          "series": "N",
+          "sourceLabel": "मूल पत्र का समापन अनुच्छेद-2 (यथावत्) — 3 दिवस में स्पष्टीकरण एवं अनुशासनात्मक कार्यवाही की चेतावनी",
+          "sourceText": "",
+          "notes": "3 दिवस की मियाद | one-sided disciplinary action की धमकी | सेवा नियमानुसार उत्तर",
+          "reply": "श्रीमान द्वारा दी गई मात्र 3 दिवस की मियाद में प्रार्थी द्वारा यह उत्तर सादर प्रस्तुत किया जा रहा है।\n\nउत्तर के साथ ही एकपक्षीय (one-sided) अनुशासनात्मक कार्यवाही की जो धमकी दी गई है, वह सेवा नियमों तथा प्राकृतिक न्याय (natural justice) के सिद्धांतों के विरुद्ध है; नियमानुसार मुझे समुचित अवसर उपलब्ध कराया जाना अपेक्षित है।\n\nअतः किसी भी अनुशासनात्मक कार्यवाही से पूर्व निष्पक्ष जाँच करायी जानी चाहिये; प्रार्थी अपनी निर्दोषता सिद्ध करने हेतु सदैव तत्पर है।"
+        },
+        {
+          "id": "b0",
+          "series": "B",
+          "sourceLabel": "समापन (हमारा)",
+          "sourceText": "",
+          "notes": "conclusion",
+          "reply": "सारांश में यह कहना चाहूँगी कि उपर्युक्त समस्त बिन्दुवार उत्तरों से यह स्पष्ट है कि प्रार्थी द्वारा समस्त विभागीय कार्य पूर्ण निष्ठा एवं दक्षता से सम्पन्न किये गये; आरोपित विलंब अथवा लापरवाही का कोई प्रत्यक्ष प्रमाण नहीं है। विलंब यदि कहीं हुआ तो उसके कारण विभाग की असहयोगता, नियमित स्टाफ का अभाव, अभिलेखों की अनुपलब्धता, प्रणालीगत (systemic) बाधाएँ तथा माननीय मुख्य अभियंता द्वारा निर्देशित संयुक्त-प्रक्रिया का अनुपालन न होना रहा।\n\nअतः सादर प्रार्थना है कि उपरोक्त तथ्यों के आधार पर प्रार्थी द्वारा दिये गये स्पष्टीकरण को संतोषजनक (satisfactory) मानते हुए यह प्रकरण निस्तारित (closed) करने तथा किसी भी एकपक्षीय अनुशासनात्मक कार्यवाही को स्थगित/वापस लेने की कृपा की जावे।\n\nआपके न्यायपूर्ण निर्णय की प्रतीक्षा रहेगी।"
+        }
+      ],
+      "signature": {
+        "name": "प्रेमलता जैन",
+        "designation": "अतिरिक्त प्रशासनिक अधिकारी\nसा.नि.वि. जिला खण्ड द्वितीय, उदयपुर।"
+      }
+    },
+    {
+      "id": "xen-forward",
+      "tab": "XEN अग्रेषण पत्र",
+      "kind": "letter",
+      "meta": {
+        "title": "अग्रेषण पत्र",
+        "dateLine": "दिनांक: __________",
+        "refLine": "क्रमांक: __________",
+        "addressee": ["अधिशासी अभियंता,", "सार्वजनिक निर्माण विभाग, जिला खण्ड द्वितीय,", "उदयपुर।"],
+        "subject": "विषय: कार्यालय आदेश क्रमांक 1180 दिनांक 18.12.2026 के अनुक्रम में आवश्यक बिन्दुवार उत्तर प्रस्तुत करने बाबत्।",
+        "copyTo": [],
+        "annexure": ["बिन्दुवार उत्तर (Pointwise Reply) — पृथक संलग्न"],
+        "lang": "hi"
+      },
+      "blocks": [
+        {
+          "id": "xf1",
+          "series": "P",
+          "sourceLabel": "अग्रेषण पत्र (मुख्य भाग)",
+          "sourceText": "",
+          "notes": "forwarding letter to XEN with the reply",
+          "reply": "आपके कार्यालय के क्रमांक 1180 दिनांक 18.12.2026 के अनुक्रम में आवश्यक बिन्दुवार उत्तर सादर संलग्न प्रस्तुत किया जा रहा है।\n\nसादर प्रस्तुत उत्तर का अवलोकन करते हुए आवश्यक आदेश प्रदान करने की कृपा की जावे।"
+        }
+      ],
+      "signature": {
+        "name": "प्रेमलता जैन",
+        "designation": "अतिरिक्त प्रशासनिक अधिकारी\nसा.नि.वि. जिला खण्ड द्वितीय, उदयपुर।"
+      }
+    },
+    {
+      "id": "se-letter",
+      "tab": "SE पत्र (11.12.2026 अनुक्रम)",
+      "kind": "letter",
+      "meta": {
+        "title": "अधीक्षण अभियंता को पत्र",
+        "dateLine": "दिनांक: __________",
+        "refLine": "संदर्भ: (I) मेरा सैम्पर्क पोर्टल परिवाद संख्या 122607129678238 दिनांक 07.12.2026; (II) कार्यालय आदेश क्रमांक 1165 दिनांक 09.12.2026।",
+        "addressee": ["अधीक्षण अभियंता,", "सार्वजनिक निर्माण विभाग, नगर क्षेत्र,", "उदयपुर।"],
+        "subject": "विषय: श्री अनिल खींची, अधिशासी अभियंता, जिला खण्ड द्वितीय उदयपुर द्वारा महिला कार्मिक के प्रति कार्यस्थल पर अत्याचार एवं उसकी पुनरावृत्ति तथा हस्तक्षेप हेतु अनुरोध बाबत्।",
+        "copyTo": [],
+        "annexure": [],
+        "lang": "hi"
+      },
+      "blocks": [
+        {
+          "id": "se1",
+          "series": "P",
+          "sourceLabel": "पत्र (मेरे पत्र दिनांक 11.12.2026 की अनुक्रमिका में)",
+          "sourceText": "",
+          "notes": "SE LETTER\nYEH MERE DINANK KE PATRA KE KRUM ME HAIN\n2027 ki nari apne apman ko nazarandaz nhi kregi apne samvaidhanik adhikar ki raksha k liye sambhav kanuni prayatna safalta haasil krne tak aviral karti rhegi\nAur es prakaran me aapka avilamb hastkshep aapka vaidhanik kartavya hai mujh par koi anugrah nhi krapaya avagat rahen\nKartalay ek loktantrik sarkari oratishthan hai\nShriman ki niji company ya jagir nhi hai\nAap deara kary vibhajan aadesh dinank 7 ki krum me meri cimpl ke krum me\nEs vishay me niyamanusar mere samvaidhanik adhikaron ki rajsha k liye uchchadhikariyon k sangyan me yah vishay mere dwara laya gaya hai jagan se samuchit marg darshan orapt hone par hi uski palna sambhav hai\nSe ko\nMe apna kary purn dakshata se kar rhi thi\nNishpaksh vishleshan naye karya vibhajan ko adurdarshita purn or rajy hit ke viruddh hi thahrayega\nNaya karya vibhajan pratishodh aur daman ki karyvahi hai jiska uddeshya almost zero karybhar ke sarh mujhe nishkriy nithalle baithaka r na kewal apnan krna hai balki use rekhankit kar apni shakti ka mujhe ahsaas karana hai apman ko\nKhand k padasthapitvstaff ki varishthata anubhav karydakshata ke anurup बैलेंस्ड karya vibhajan bhi naya karya vbhahan krne ko nirdeshit kar mujhe nyay dilwayen aur purv karya vibhajan ko shunya ghishit karaven\nAapke nyaypurn nirnay ki mujhe pratiksha rahegi\nAaropi ab bhi mujh pidita ko vyarth patrachar se mansik pup se pareshan krne darane aur daman krne me aamada hai\nEs vishay me unka shiwcause notice cum reminder cum character certificate mere pratyuttar k sath sanlagn hai ( waste avlokan aur mere aavedan k sakshya ke rup me)",
+          "reply": "सेवा में,\n\nसादर निवेदन है कि यह पत्र मेरे पूर्व में प्रेषित दिनांकित पत्रों के क्रम (अनुक्रम) में तथा संदर्भित सैम्पर्क पोर्टल परिवाद संख्या 122607129678238 दिनांक 07.12.2026 एवं कार्यालय आदेश क्रमांक 1165 दिनांक 09.12.2026 के अनुक्रम में प्रस्तुत किया जा रहा है।\n\nसादर निवेदन है कि 2027 की नारी अपने अपमान को नज़रअंदाज़ नहीं करेगी; अपने संवैधानिक अधिकारों की रक्षा के लिये सम्भव कानूनी प्रयत्न सफलता प्राप्त करने तक अविरल करती रहेगी।\n\nऔर इस प्रकरण में आपका अविलम्ब हस्तक्षेप आपका वैधानिक कर्तव्य है; यह मुझ पर कोई अनुग्रह अथवा कृपा नहीं है — कृपया इस तथ्य से अवगत रहें।\n\nयह कार्यालय एक लोकतांत्रिक सरकारी संस्थान है; यह श्रीमान की निजी कंपनी अथवा जागीर नहीं है।\n\nइस विषय में नियमानुसार मेरे संवैधानिक अधिकारों की रक्षा के लिये यह विषय मेरे द्वारा उच्चाधिकारियों के समक्ष लाया गया है; जिससे समुचित मार्गदर्शन/आदेश प्राप्त होने पर ही इसकी पालना सम्भव है।\n\nमैं अपना समस्त कार्य पूर्ण दक्षता से कर रही थी; निष्पक्ष विश्लेषण इस नए कार्य-विभाजन को अदूरदर्शितापूर्ण तथा राज्यहित के विरुद्ध ही ठहरायेगा।\n\nयह नया कार्य-विभाजन प्रतिशोध एवं दमन की कार्यवाही है, जिसका उद्देश्य लगभग शून्य कार्यभार देकर मुझे निष्क्रिय एवं निठल्ला बैठाना तथा अपमानित करना — और केवल इतना ही नहीं, मुझे रेखांकित करके अपनी शक्ति का मुझे अहसास कराना है।\n\nअतः सादर प्रार्थना है कि खण्ड के पदस्थापित स्टाफ की वरिष्ठता, अनुभव एवं कार्य-दक्षता के अनुरूप संतुलित (balanced) कार्य-विभाजन करने का निर्देश देते हुए मुझे न्याय दिलायें तथा पूर्व कार्य-विभाजन को शून्य घोषित करावें।\n\nआरोपित अधिकारी अब भी मुझ पीड़िता को व्यर्थ पत्राचार से मानसिक पीड़ा, भय एवं दमन करने में आमादा है; इस संबंध में उनका शो-कॉज़ नोटिस कम रिमाइंडर कम कैरेक्टर सर्टिफिकेट मेरे इस प्रत्युत्तर के साथ सलग्न है (व्यर्थ अवलोकन तथा मेरे आवेदन के साक्ष्य के रूप में)।\n\nआपके न्यायपूर्ण निर्णय की मुझे प्रतीक्षा रहेगी।"
+        }
+      ],
+      "signature": {
+        "name": "प्रेमलता जैन",
+        "designation": "अतिरिक्त प्रशासनिक अधिकारी\nसा.नि.वि. जिला खण्ड द्वितीय, उदयपुर।"
+      }
+    }
+  ]
+}
+</script>
+<script>
+(function () {
+  'use strict';
+
+  /* ══ i18n (interface chrome only — documents are always the author's text) ══ */
+  var S = {
+    hi: {
+      left:'§ 01 — आपके निर्देश', right:'§ 02 — आउटपुट (यथावत् दृश्य)',
+      src:'मूल पैरा (यथावत् असली — इसमें कोई बदलाव नहीं)', notes:'आपके निर्देश / Notes (Hinglish)',
+      reply:'विकसित उत्तर (इसी से आउटपुट बनता है)', meta:'दस्तावेज़ शीर्षक / विवरण',
+      addblk:'+ नया खण्ड', para:'पैरा जोड़ें', lang:'EN', del:'खण्ड हटाएँ',
+      up:'ऊपर', down:'नीचे', dupl:'खण्ड की प्रतिलिपि', empty:'(खाली)',
+      landscape:'A4 लैंडस्केप · 12pt Mangal', portrait:'A4 पोर्ट्रेट · 12pt Mangal'
+    },
+    en: {
+      left:'§ 01 — Instruction', right:'§ 02 — Live output (as it will print)',
+      src:'Retained para (verbatim — never altered)', notes:'Your notes / instruction (Hinglish)',
+      reply:'Developed reply (drives the output)', meta:'Document title / meta',
+      addblk:'+ Add block', para:'Add paragraph', lang:'हिं', del:'Delete block',
+      up:'Move up', down:'Move down', dupl:'Duplicate block', empty:'(empty)',
+      landscape:'A4 landscape · 12pt Mangal', portrait:'A4 portrait · 12pt Mangal'
+    }
+  };
+  var lang = localStorage.getItem('lcm.ds.lang') || 'hi';
+  function L(k){ return (S[lang] && S[lang][k]) || k; }
+
+  /* ══ helpers ══════════════════════════════════════════════════════════════ */
+  var esc = function (s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+      .replace(/"/g,'&quot;');
+  };
+  var roman = ['','i','ii','iii','iv','v','vi','vii','viii','ix','x','xi','xii','xiii','xiv','xv'];
+  function toRoman(n){ return roman[n] || String(n); }
+  function paras(t){ return String(t||'').split(/\n\s*\n+/).map(function(p){return p.replace(/\r/g,'').trim();}).filter(Boolean); }
+  function uid(){ return 'b'+Math.random().toString(36).slice(2,9); }
+  function clone(o){ return JSON.parse(JSON.stringify(o)); }
+
+  /* ══ the numbering engine — the unique core ═══════════════════════════════
+     series A → A-1,A-2… (global) · series N → (i),(ii)… (per para) ·
+     series B → B-1,B-2… (global). Original paras are never numbered.        */
+  function numberDoc(doc){
+    var a=0, b=0, map={};
+    doc.blocks.forEach(function(blk){
+      var ps = paras(blk.reply);
+      map[blk.id] = ps.map(function(text, i){
+        var no;
+        if (blk.series === 'A'){ a++; no = 'A-' + a; }
+        else if (blk.series === 'B'){ b++; no = 'B-' + b; }
+        else if (blk.series === 'N'){ no = '(' + toRoman(i+1) + ')'; }
+        else { no = ''; }
+        return { no:no, text:text };
+      });
+    });
+    return map;
+  }
+  /* For plain letters the whole body is one flowing document, not numbered. */
+  function letterParas(doc){
+    var out=[];
+    doc.blocks.forEach(function(blk){ paras(blk.reply).forEach(function(p){ out.push(p); }); });
+    return out;
+  }
+
+  /* ══ state ═══════════════════════════════════════════════════════════════ */
+  var PRELOAD = JSON.parse(document.getElementById('matter-preload').textContent);
+  var STORE = 'lcm.draftingStudio.v2';
+  function load(){
+    try { var raw = localStorage.getItem(STORE); if (raw) return JSON.parse(raw); } catch(e){}
+    return clone(PRELOAD);
+  }
+  var matter = load();
+  var active = matter.documents[0].id;
+  function doc(){ return matter.documents.filter(function(d){return d.id===active;})[0]; }
+  function save(){ try { localStorage.setItem(STORE, JSON.stringify(matter)); } catch(e){} }
+
+  /* ══ document rendering (shared by preview, print, .doc and copy) ════════ */
+  function headHtml(d){
+    var o=[], m=d.meta||{};
+    if (m.dateLine) o.push('<p class="lcm-date">'+esc(m.dateLine)+'</p>');
+    if (m.refLine)  o.push('<p class="lcm-ref">'+esc(m.refLine)+'</p>');
+    if (m.addressee && m.addressee.length){
+      o.push('<p class="lcm-addr">सेवा में,</p>');
+      m.addressee.forEach(function(l){ if(l && l.trim()) o.push('<p class="lcm-addr-sub">'+esc(l)+'</p>'); });
+    }
+    if (m.subject) o.push('<p class="lcm-heading">'+esc(m.subject)+'</p>');
+    return o.join('');
+  }
+  function signHtml(d){
+    var s=d.signature||{}; if(!s.name) return '';
+    var o=['<div class="lcm-sign"><div class="lcm-sign-space"></div><span class="lcm-sign-line"></span>'];
+    o.push('<p class="sig-name">'+esc(s.name)+'</p>');
+    if (s.designation) (s.designation.split('\n')).forEach(function(l){ if(l.trim()) o.push('<p>'+esc(l)+'</p>'); });
+    o.push('</div>');
+    return o.join('');
+  }
+  function ccHtml(d){
+    var m=d.meta||{}; if(!m.copyTo||!m.copyTo.length) return '';
+    return '<p class="lcm-cc">प्रतिलिपि:</p>' + m.copyTo.map(function(l){return '<p>'+esc(l)+'</p>';}).join('');
+  }
+  function annexHtml(d){
+    var m=d.meta||{}; if(!m.annexure||!m.annexure.length) return '';
+    return '<p class="lcm-heading" style="margin-top:14pt">संलग्नक:</p>' +
+      m.annexure.map(function(l,i){return '<p>'+esc((i+1)+'. '+l)+'</p>';}).join('');
+  }
+
+  function renderDoc(d){
+    var deva = (d.meta && d.meta.lang === 'hi');
+    if (d.kind === 'parawise'){
+      var num = numberDoc(d);
+      var rows = d.blocks.map(function(blk){
+        var src = blk.sourceText ? esc(blk.sourceText)
+                 : '<span style="color:#666">'+esc(blk.sourceLabel||L('empty'))+'</span>';
+        var label = blk.sourceLabel ? '<p class="lcm-heading" style="font-size:10pt">'+esc(blk.sourceLabel)+'</p>' : '';
+        var rep = (num[blk.id]||[]).map(function(r){
+          return '<p>' + (r.no ? '<span class="pw-num">'+esc(r.no)+'</span>' : '') + esc(r.text) + '</p>';
+        }).join('') || '<p style="color:#666">'+esc(L('empty'))+'</p>';
+        return '<tr><td class="pw-src">'+(blk.sourceLabel?'<p class="lcm-heading" style="font-size:10pt">'+esc(blk.sourceLabel)+'</p>':'')+esc(blk.sourceText||'')+'</td>'
+             + '<td class="pw-rep">'+rep+'</td></tr>';
+      }).join('');
+      return '<div class="a4-page landscape lcm-doc'+(deva?' deva':'')+'">'
+        + '<p class="lcm-heading">'+esc(d.meta.title||'')+'</p>'
+        + headHtml(d)
+        + '<table class="pw-table"><thead><tr><th style="width:44%">मूल बिन्दु (यथावत्)</th><th>बिन्दुवार उत्तर</th></tr></thead><tbody>'+rows+'</tbody></table>'
+        + signHtml(d) + ccHtml(d) + annexHtml(d)
+        + '</div>';
+    }
+    /* letter */
+    var body = letterParas(d).map(function(p){ return '<p class="lcm-body">'+esc(p)+'</p>'; }).join('');
+    return '<div class="a4-page portrait lcm-doc'+(deva?' deva':'')+'">'
+      + headHtml(d) + body + signHtml(d) + ccHtml(d) + annexHtml(d)
+      + '</div>';
+  }
+
+  /* ══ preview ═════════════════════════════════════════════════════════════ */
+  function paint(){
+    var d = doc();
+    document.documentElement.setAttribute('data-layout', d.kind==='parawise' ? 'landscape' : 'portrait');
+    document.getElementById('sheet').innerHTML = renderDoc(d);
+    document.getElementById('righthint').textContent = d.kind==='parawise' ? L('landscape') : L('portrait');
+    document.getElementById('lefthint').textContent = (d.blocks.length + (lang==='hi'?' खण्ड':' blocks'));
+    document.title = (d.meta && d.meta.title ? d.meta.title + ' · ' : '') + 'Drafting Studio';
+  }
+
+  /* ══ left-pane editor ════════════════════════════════════════════════════ */
+  function field(cap, val, cls, oninput){
+    var id = 'f'+uid();
+    return '<div class="sub '+(cls||'')+'"><label class="cap" for="'+id+'">'+esc(cap)+'</label>'
+      + '<textarea id="'+id+'" class="'+(cls==='notes'?'':'deva')+'" rows="'+(cls==='src'?3:cls==='notes'?3:5)+'"></textarea></div>'
+      .replace('<textarea id="'+id+'"', '<textarea id="'+id+'" data-val="1"');
+  }
+
+  function renderEditor(){
+    var d = doc();
+    var h = '';
+    h += '<details class="meta" '+(d.meta && d.meta._open===false?'':'open')+'><summary>'+esc(L('meta'))+'</summary><div class="grid">';
+    h += metaField('dateLine','दिनांक / क्रमांक पंक्ति', d.meta.dateLine, false);
+    h += metaField('refLine','संदर्भ पंक्ति', d.meta.refLine, false);
+    h += metaField('subject','विषय', d.meta.subject, true);
+    h += metaField('addressee','सेवा में (हर पंक्ति अलग)', (d.meta.addressee||[]).join('\n'), true, true);
+    h += metaField('copyTo','प्रतिलिपि (हर पंक्ति अलग)', (d.meta.copyTo||[]).join('\n'), true, true);
+    h += metaField('title','दस्तावेज़ शीर्षक', d.meta.title, true);
+    h += '</div></details>';
+
+    d.blocks.forEach(function(blk, idx){
+      h += '<div class="block" data-id="'+blk.id+'">';
+      h += '<div class="block-head">';
+      h += '<span class="series" title="series">'+esc(seriesTag(blk.series))+'</span>';
+      h += '<input class="blk-label" data-f="sourceLabel" value="'+esc(blk.sourceLabel||'')+'" aria-label="खण्ड शीर्षक">';
+      h += '<button class="icon-btn" data-act="up" title="'+esc(L('up'))+'">↑</button>';
+      h += '<button class="icon-btn" data-act="down" title="'+esc(L('down'))+'">↓</button>';
+      h += '<button class="icon-btn" data-act="dupl" title="'+esc(L('dupl'))+'">⧉</button>';
+      h += '<button class="icon-btn" data-act="del" title="'+esc(L('del'))+'">✕</button>';
+      h += '</div>';
+      h += '<div class="block-body">';
+      h += '<div class="sub src"><label class="cap">'+esc(L('src'))+'</label><textarea data-f="sourceText" class="deva" rows="3">'+esc(blk.sourceText||'')+'</textarea></div>';
+      h += '<div class="sub notes"><label class="cap">'+esc(L('notes'))+'</label><textarea data-f="notes" rows="3">'+esc(blk.notes||'')+'</textarea></div>';
+      h += '<div class="sub"><label class="cap">'+esc(L('reply'))+'</label><textarea data-f="reply" class="deva" rows="6">'+esc(blk.reply||'')+'</textarea></div>';
+      h += '</div></div>';
+    });
+
+    h += '<div class="addbar">';
+    h += '<button class="btn btn-ghost" data-add="A">A · प्रारम्भिक</button>';
+    h += '<button class="btn btn-ghost" data-add="N">N · मूल बिन्दु</button>';
+    h += '<button class="btn btn-ghost" data-add="B">B · समापन</button>';
+    h += '<button class="btn btn-ghost" data-add="P">P · सादा पैरा</button>';
+    h += '</div>';
+    document.getElementById('editor').innerHTML = h;
+    bindEditor();
+  }
+  function metaField(key,label,val,deva,multiline){
+    var v = val||'';
+    return '<div class="fld"><label>'+esc(label)+'</label>'+
+      (multiline
+        ? '<textarea data-meta="'+key+'" class="'+(deva?'deva':'')+'" rows="2">'+esc(v)+'</textarea>'
+        : '<input type="text" data-meta="'+key+'" class="'+(deva?'deva':'')+'" value="'+esc(v)+'">')+'</div>';
+  }
+  function seriesTag(s){ return s==='A'?'A':s==='B'?'B':s==='N'?'N':'P'; }
+
+  function bindEditor(){
+    var ed = document.getElementById('editor');
+    ed.addEventListener('input', function(e){
+      var t = e.target; if(!t) return;
+      var d = doc();
+      if (t.dataset.meta){
+        var key = t.dataset.meta;
+        if (key==='addressee' || key==='copyTo') d.meta[key] = t.value.split('\n').map(function(x){return x;}).filter(function(x){return x.trim();});
+        else d.meta[key] = t.value;
+        save(); paint(); return;
+      }
+      if (t.dataset.f){
+        var card = t.closest('.block'); if(!card) return;
+        var blk = d.blocks.filter(function(b){return b.id===card.dataset.id;})[0]; if(!blk) return;
+        blk[t.dataset.f] = t.value; save(); paint();
+      }
+    });
+    ed.addEventListener('click', function(e){
+      var b = e.target.closest('button'); if(!b) return;
+      var d = doc();
+      if (b.dataset.add){
+        var series = b.dataset.add;
+        d.blocks.push({ id:uid(), series:series, sourceLabel:(series==='A'?'प्रारम्भिक परिच्छेद':series==='B'?'समापन परिच्छेद':series==='N'?'बिन्दु':'पैरा'), sourceText:'', notes:'', reply:'' });
+        save(); renderEditor(); paint(); return;
+      }
+      var card = b.closest('.block'); if(!card) return;
+      var i = d.blocks.findIndex(function(x){return x.id===card.dataset.id;}); if(i<0) return;
+      var act = b.dataset.act;
+      if (act==='del'){ if(confirm(L('del')+' ?')) d.blocks.splice(i,1); }
+      else if (act==='up' && i>0){ var t=d.blocks[i]; d.blocks[i]=d.blocks[i-1]; d.blocks[i-1]=t; }
+      else if (act==='down' && i<d.blocks.length-1){ var t2=d.blocks[i]; d.blocks[i]=d.blocks[i+1]; d.blocks[i+1]=t2; }
+      else if (act==='dupl'){ var c=clone(d.blocks[i]); c.id=uid(); d.blocks.splice(i+1,0,c); }
+      save(); renderEditor(); paint();
+    });
+  }
+
+  /* ══ doc tabs ════════════════════════════════════════════════════════════ */
+  function renderTabs(){
+    document.getElementById('doctabs').innerHTML = matter.documents.map(function(d){
+      return '<button class="doctab" role="tab" aria-selected="'+(d.id===active)+'" data-doc="'+d.id+'">'
+        + '<b>'+esc(d.tab || d.meta.title || d.id)+'</b><small>'+esc(d.kind==='parawise'?'parawise · landscape':'letter · portrait')+'</small></button>';
+    }).join('');
+  }
+
+  /* ══ export ══════════════════════════════════════════════════════════════ */
+  function standaloneHtml(){
+    var d = doc();
+    var fontLink = '<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Devanagari&display=swap" rel="stylesheet">';
+    var page = d.kind==='parawise'
+      ? 'A4 landscape; margin:.590in .748in .590in .748in'
+      : 'A4 portrait; margin:.748in .748in .590in .748in';
+    var css = '@page{size:'+page+';marks:none}'
+      + 'html,body{margin:0;padding:0;background:#fff;color:#000}'
+      + '.lcm-doc{font-size:12pt;line-height:15pt}'
+      + '.lcm-doc.deva{font-family:Mangal,"Nirmala UI","Noto Serif Devanagari",serif}'
+      + '.lcm-doc p{margin:0;padding:0}.lcm-date,.lcm-ref{line-height:14pt}'
+      + '.lcm-addr-sub{margin-left:.315in}.lcm-heading{font-size:12pt;font-weight:bold}'
+      + '.lcm-body{white-space:pre-wrap;text-align:justify}'
+      + '.lcm-sign{text-align:right;margin-top:24pt}.lcm-sign-space{height:36pt}'
+      + '.lcm-sign-line{display:inline-block;min-width:2.2in;height:0;border-bottom:.5pt solid #000}'
+      + '.sig-name{font-weight:bold}.lcm-cc{margin-top:16pt;font-weight:bold}'
+      + '.pw-table{width:100%;border-collapse:collapse;font-size:10.5pt;line-height:14pt}'
+      + '.pw-table th{font-size:10pt;text-align:left;padding:6pt 8pt;border:.5pt solid #000}'
+      + '.pw-table td{padding:6pt 8pt;border:.5pt solid #000;vertical-align:top}'
+      + '.pw-table td.pw-src{width:44%;white-space:pre-wrap;text-align:justify}'
+      + '.pw-table td.pw-rep{white-space:pre-wrap;text-align:justify}.pw-num{font-weight:bold;margin-right:4pt}';
+    return '<!DOCTYPE html><html lang="hi" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head>'
+      + '<meta charset="UTF-8"><title>'+esc(d.meta.title||'document')+'</title>'+fontLink
+      + '<style>'+css+'</style></head><body>'+renderDoc(d)+'</body></html>';
+  }
+  function download(name, text, mime){
+    var blob = new Blob(['\ufeff', text], {type:mime||'text/html;charset=utf-8'});
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+  }
+  function slug(){ return (doc().meta.title||'document').replace(/[^\w\u0900-\u097F]+/g,'_').slice(0,60); }
+
+  /* ══ events ══════════════════════════════════════════════════════════════ */
+  document.getElementById('doctabs').addEventListener('click', function(e){
+    var b = e.target.closest('.doctab'); if(!b) return;
+    active = b.dataset.doc; renderTabs(); renderEditor(); paint();
+  });
+  document.getElementById('btn-print').addEventListener('click', function(){ window.print(); });
+  document.getElementById('btn-copy').addEventListener('click', function(){
+    var btn = this; navigator.clipboard.writeText(renderDoc(doc())).then(function(){
+      var t=btn.textContent; btn.textContent='✓'; setTimeout(function(){btn.textContent=t;},1200);
+    });
+  });
+  document.getElementById('btn-doc').addEventListener('click', function(){
+    download(slug()+'.doc', standaloneHtml(), 'application/msword');
+  });
+  document.getElementById('btn-json').addEventListener('click', function(){
+    var raw = prompt('Paste matter JSON to import, or press OK to export the current matter.', '');
+    if (raw && raw.trim()){ try { var m=JSON.parse(raw); if(m.documents){ matter=m; active=matter.documents[0].id; save(); renderTabs(); renderEditor(); paint(); } } catch(e){ alert('Invalid JSON'); } }
+    else download(slug()+'.json', JSON.stringify(matter,null,2), 'application/json');
+  });
+  document.getElementById('btn-reset').addEventListener('click', function(){
+    if(confirm('Restore the preloaded matter? Current edits will be lost.')){ matter=clone(PRELOAD); active=matter.documents[0].id; save(); renderTabs(); renderEditor(); paint(); }
+  });
+  document.getElementById('btn-lang').addEventListener('click', function(){
+    lang = lang==='hi' ? 'en' : 'hi'; localStorage.setItem('lcm.ds.lang', lang);
+    this.textContent = L('lang');
+    document.querySelectorAll('.pane-left .eyebrow').forEach(function(n){ n.textContent = L('left'); });
+    document.querySelectorAll('.pane-right .eyebrow').forEach(function(n){ n.textContent = L('right'); });
+    renderEditor(); paint();
+  });
+  document.addEventListener('keydown', function(e){
+    if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='p'){ e.preventDefault(); window.print(); }
+    if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='s'){ e.preventDefault(); download(slug()+'.doc', standaloneHtml(), 'application/msword'); }
+  });
+
+  /* ══ boot ════════════════════════════════════════════════════════════════ */
+  document.getElementById('btn-lang').textContent = L('lang');
+  document.querySelector('.pane-left .eyebrow').textContent = L('left');
+  document.querySelector('.pane-right .eyebrow').textContent = L('right');
+  renderTabs(); renderEditor(); paint();
+  window.DraftingStudio = { get matter(){return matter;}, renderDoc:renderDoc }; // embedding hook
+})();
+</script>
+</body>
+</html>

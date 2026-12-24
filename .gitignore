@@ -36,6 +36,7 @@ vite.config.ts.timestamp-*.mjs
 # OS junk
 Thumbs.db
 .DS_Store
+nul
 
 # Legacy data sub-folders (superseded by MATTERS/)
 data/INPUT_FILES/
