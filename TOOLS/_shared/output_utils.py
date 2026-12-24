@@ -43,7 +43,6 @@ def _ensure_public_docs():
 
 
 def publish_output(
-    html_path:  str | None = None,
     docx_path:  str | None = None,
     pdf_path:   str | None = None,
 ):
@@ -52,7 +51,6 @@ def publish_output(
 
     Parameters
     ----------
-    html_path  : path to the generated HTML file (will be publicly served)
     docx_path  : path to the generated DOCX file (optional)
     pdf_path   : path to the generated PDF file  (optional)
     """
@@ -61,7 +59,7 @@ def publish_output(
     lines   = []
     netlify_urls = []
 
-    for label, src in [("HTML", html_path), ("DOCX", docx_path), ("PDF", pdf_path)]:
+    for label, src in [("DOCX", docx_path), ("PDF", pdf_path)]:
         if not src:
             continue
         if not os.path.isfile(src):

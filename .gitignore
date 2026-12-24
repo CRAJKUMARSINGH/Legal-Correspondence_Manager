@@ -43,6 +43,9 @@ data/output/
 INPUT/
 OUTPUT/
 
+# Generated document outputs — never commit built artefacts
+public/docs/
+
 # MATTERS — track metadata and drafts; exclude heavy binaries
 MATTERS/**/*.pdf
 MATTERS/**/*.docx

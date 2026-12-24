@@ -268,5 +268,4 @@ except Exception as e:
     print(f"PDF ERROR  : {e}")
 
 # ── Publish to public/docs/ + show Netlify URL ───────────────────────────────
-HTML_PATH = os.path.join(OUT_DIR, "neel_kanth_deposit_refund_application.html")
-publish_output(html_path=HTML_PATH, docx_path=DOCX_PATH, pdf_path=PDF_PATH)
+publish_output(docx_path=DOCX_PATH, pdf_path=PDF_PATH)

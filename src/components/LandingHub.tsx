@@ -26,7 +26,7 @@ import {
   X, ExternalLink, BookOpen,
   FileBraces, FileChartColumn,
   ChevronDown,
-  CircleDot, CircleCheck,
+  CircleDot, CircleCheck, PenLine,
 } from 'lucide-react'
 import type { Case, Correspondence, Lang } from '../types'
 import { format, differenceInDays } from 'date-fns'
@@ -44,7 +44,7 @@ interface Props {
   lang: Lang
   onToggleLang: () => void
   onOpenSettings: () => void
-  onTabChange: (tab: 'dashboard' | 'cases' | 'correspondence' | 'timeline') => void
+  onTabChange: (tab: 'dashboard' | 'cases' | 'correspondence' | 'timeline' | 'drafting') => void
   onSync: () => void
   syncing: boolean
   lastSync: string | null
@@ -1105,6 +1105,7 @@ export default function LandingHub({
                   { icon: FileText,   label_en: 'Correspondence', label_hi: 'पत्राचार',   tab: 'correspondence' as const,  color: 'bg-indigo-50 text-indigo-700 border-indigo-100 hover:bg-indigo-100' },
                   { icon: BookOpen,   label_en: 'Timeline',       label_hi: 'समयरेखा',    tab: 'timeline' as const,        color: 'bg-teal-50 text-teal-700 border-teal-100 hover:bg-teal-100' },
                   { icon: TrendingUp, label_en: 'Dashboard',      label_hi: 'डैशबोर्ड',   tab: 'dashboard' as const,       color: 'bg-oat text-ink border-rule hover:bg-paper-2' },
+                  { icon: PenLine,    label_en: 'Drafting Studio',label_hi: 'प्रारूपण कक्ष', tab: 'drafting' as const,     color: 'bg-oat text-ink border-rule hover:bg-paper-2' },
                 ].map(f => (
                   <button
                     key={f.tab}

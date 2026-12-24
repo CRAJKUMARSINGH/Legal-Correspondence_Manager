@@ -7,6 +7,7 @@ import Dashboard from './components/Dashboard'
 import CaseManager from './components/CaseManager'
 import CorrespondenceList from './components/CorrList'
 import Timeline from './components/Timeline'
+import DraftingStudio from './components/DraftingStudio'
 import SettingsModal from './components/SettingsModal'
 import OutputToast from './components/OutputToast'
 import { useOutputNotification } from './hooks/useOutputNotification'
@@ -79,7 +80,7 @@ export default function App() {
         />
       )}
 
-      {activeTab !== 'landing' && (
+      {activeTab !== 'landing' && activeTab !== 'drafting' && (
         <main className="max-w-7xl mx-auto px-4 py-6">
           {syncError && (
             <p role="alert" className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-800">
@@ -109,6 +110,9 @@ export default function App() {
           )}
         </main>
       )}
+
+      {/* Drafting Studio — full-bleed host for the no-build engine */}
+      {activeTab === 'drafting' && <DraftingStudio lang={lang} />}
 
       {showSettings && (
         <SettingsModal

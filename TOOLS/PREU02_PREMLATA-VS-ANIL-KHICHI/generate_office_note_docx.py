@@ -419,15 +419,6 @@ if __name__ == "__main__":
     build_document(docx_path)
     print(f"[DOCX] {docx_path}")
 
-    # ── copy .html ────────────────────────────────────────────────────────────
-    src_html = os.path.join(BASE_DIR, "office_note_MB_withdrawal_17Aug2026.html")
-    if os.path.exists(src_html):
-        dst_html = os.path.join(folder_path, f"{stem}_office_note.html")
-        shutil.copy2(src_html, dst_html)
-        print(f"[HTML] {dst_html}")
-    else:
-        print("[HTML] source not found — skipped")
-
     # ── copy .md ──────────────────────────────────────────────────────────────
     src_md = os.path.join(BASE_DIR, "office_note_MB_withdrawal_17Aug2026.md")
     if os.path.exists(src_md):

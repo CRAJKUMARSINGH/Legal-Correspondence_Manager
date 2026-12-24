@@ -1,4 +1,4 @@
-export const APP_TABS = ['landing', 'dashboard', 'cases', 'correspondence', 'timeline'] as const
+export const APP_TABS = ['landing', 'dashboard', 'cases', 'correspondence', 'timeline', 'drafting'] as const
 
 export type AppTab = typeof APP_TABS[number]
 
